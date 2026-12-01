@@ -1,5 +1,7 @@
 import { addDaysISO, localHour, localMinute, todayISO } from "./dates.js";
 import { eventsForDay } from "./schedule.js";
+import { dailyOnly } from "./feed.js";
+import { gemini, parseJson } from "./gemini.js";
 import { send, tg } from "./telegram.js";
 
 // ---------- Workout ----------
@@ -101,7 +103,7 @@ export async function planToday(env) {
   return w.plan;
 }
 
-const KIND_TEXT = {
+export const KIND_TEXT = {
   run: "a 30-min run (endurance)",
   strength: "a 30-min bodyweight strength session",
   quick: "a quick 15-min routine",
@@ -134,10 +136,20 @@ export async function sendWorkout(env, haneulSays) {
   const w = await getWorkout(env);
   const p = w.plan;
   if (!p || p.rest) return send(env, "No workout today (Friday rest day). Enjoy your day!");
-  const done = sessionsDone(w);
-  await haneulSays(
-    env,
-    `It's almost workout time (${p.start}). Send Alex today's routine: ${KIND_TEXT[p.kind]}.
+  const task = routineTask(p, sessionsDone(w));
+  if (await dailyOnly(env)) {
+    // the routine goes to the Daily tab; nothing in the chat
+    const r = parseJson(await gemini(env, [{ role: "user", parts: [{ text: `${task}\nReturn JSON: {"messages": ["text 1", "text 2"]}` }] }], { json: true }));
+    w.plan.routine = (r?.messages || []).map(String).slice(0, 2);
+    await saveWorkout(env, w);
+    return;
+  }
+  await haneulSays(env, task);
+  return send(env, `🏃 ${KIND_TEXT[p.kind]} · ${p.start}`, { reply_markup: buttons() });
+}
+
+function routineTask(p, done) {
+  return `It's almost workout time (${p.start}). Send Alex today's routine: ${KIND_TEXT[p.kind]}.
 Goal: build endurance and some muscle (he's not trying to lose weight). No equipment, at home or outside.
 He has done ${done} workout(s) so far, so make it a bit harder than a pure beginner plan as that number grows
 (more reps, longer intervals), but keep it doable. For runs: warm-up, the main part (e.g. intervals or an easy pace
@@ -147,23 +159,27 @@ Send exactly 2 texts:
 2) the routine as a list, one step per line, with exact numbers. For a run, e.g.:
    "5 min easy jog to warm up / 4 x (3 min faster + 2 min easy) / 5 min walk + stretch".
    For strength, e.g. "3 rounds: 15 squats / 10 push-ups / 30 s plank / 12 lunges each leg / 1 min rest".
-   The steps must add up to about ${p.minutes} minutes. This text is the exception to "keep texts short".`
-  );
-  return send(env, `🏃 ${KIND_TEXT[p.kind]} · ${p.start}`, { reply_markup: buttons() });
+   The steps must add up to about ${p.minutes} minutes. This text is the exception to "keep texts short".`;
+}
+
+// Shared by the chat buttons and the app's Daily tab. action: "done" | "skip".
+export async function logWorkout(env, action) {
+  const w = await getWorkout(env);
+  w.log[todayISO()] = { status: action === "done" ? "done" : "skipped", kind: w.plan?.kind, minutes: w.plan?.minutes };
+  await saveWorkout(env, w);
+  return w;
 }
 
 export async function onWorkoutButton(env, q, action) {
   await tg(env, "editMessageReplyMarkup", { chat_id: q.message.chat.id, message_id: q.message.message_id }).catch(() => {});
-  const w = await getWorkout(env);
-  const today = todayISO();
   if (action === "done" || action === "skip") {
-    w.log[today] = { status: action === "done" ? "done" : "skipped", kind: w.plan?.kind, minutes: w.plan?.minutes };
-    await saveWorkout(env, w);
+    const w = await logWorkout(env, action);
     if (action === "skip") return send(env, "ok, skipped today. tomorrow we go again");
     const streak = workoutStreak(w.log);
     return send(env, `logged it! ${streak > 1 ? `${streak} workouts in a row` : "first one in the streak"}. proud of u fr`);
   }
   // later: move it 1 hour (not past 20:15)
+  const w = await getWorkout(env);
   const next = toMin(w.plan?.start || toHHMM(localHour() * 60 + localMinute())) + 60;
   const nowMin = localHour() * 60 + localMinute();
   const start = Math.max(next, nowMin + 60);

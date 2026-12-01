@@ -1,6 +1,7 @@
 import { chat } from "./chat.js";
 import { HABIT_HOUR, HABIT_MINUTE } from "./config.js";
 import { addDaysISO, daysBetween, mondayOf, todayISO } from "./dates.js";
+import { dailyOnly } from "./feed.js";
 import { send, tg } from "./telegram.js";
 import { nextId } from "./todos.js";
 
@@ -69,15 +70,22 @@ export async function habitCheckin(env) {
   const today = todayISO();
   const buttons = habitButtons(h, today);
   if (!buttons.length) return;
+  if (await dailyOnly(env)) return; // ticked in the Daily tab; nothing in the chat
   await send(env, "🔁 Habits: tap what you did today.", { reply_markup: { inline_keyboard: buttons } });
 }
 
-export async function toggleHabit(env, q, iso, id) {
+// Shared by the chat buttons and the app's Daily tab.
+export async function flipHabit(env, iso, id) {
   const h = await getHabits(env);
   const done = new Set(h.log[iso] || []);
   done.has(id) ? done.delete(id) : done.add(id);
   h.log[iso] = [...done];
   await saveHabits(env, h);
+  return { h, done };
+}
+
+export async function toggleHabit(env, q, iso, id) {
+  const { h, done } = await flipHabit(env, iso, id);
   if (q) {
     await tg(env, "editMessageReplyMarkup", {
       chat_id: q.message.chat.id,

@@ -1,6 +1,7 @@
 import { MODELS_SMART } from "./config.js";
 import { todayISO } from "./dates.js";
 import { gemini, parseJson } from "./gemini.js";
+import { dailyOnly } from "./feed.js";
 import { send, tg } from "./telegram.js";
 
 // ---------- Question of the day + daily SAT practice ----------
@@ -51,25 +52,27 @@ export async function sendSat(env) {
 Skill: ${skill}. Difficulty: ${difficulty}. It must be your own original question (do not copy real SAT/College Board items).
 Rules: multiple choice with exactly 4 options and exactly ONE correct answer; ${math ? "text only (no figures needed), numbers that work out cleanly" : "a short passage (25-120 words) like the real section, then the question"}.
 Double-check the answer by solving it yourself before you answer. Plain text, no LaTeX (write x^2, sqrt(3)).
-Return JSON: {"passage": "${math ? "" : "the passage"}", "question": "...", "options": ["...", "...", "...", "..."], "answer": 0-3, "explanation": "2-4 sentences: why it's right and the trap in the most tempting wrong option"}`;
+Return JSON: {"passage": "${math ? "any equations or table the question uses, one equation per line (empty if none); keep them out of the question" : "the passage"}", "question": "...", "options": ["...", "...", "...", "..."], "answer": 0-3, "explanation": "2-4 sentences: why it's right and the trap in the most tempting wrong option"}`;
   const q = parseJson(await gemini(env, [{ role: "user", parts: [{ text: prompt }] }], { json: true, models: MODELS_SMART }));
   if (!q?.question || !Array.isArray(q.options) || q.options.length !== 4 || !(q.answer >= 0 && q.answer <= 3)) throw new Error("the SAT question came back incomplete");
   const n = s.n + 1;
   s.n = n;
-  s.current = { n, skill, math, difficulty, answer: Number(q.answer), options: q.options.map(String), question: String(q.question), explanation: String(q.explanation || ""), date: todayISO() };
+  s.current = { n, skill, math, difficulty, answer: Number(q.answer), options: q.options.map(String), question: String(q.question), passage: String(q.passage || ""), explanation: String(q.explanation || ""), date: todayISO() };
   await env.DB.put("sat", JSON.stringify(s));
+  if (await dailyOnly(env)) return; // it's in the Daily tab; nothing in the chat
   const text = `📝 SAT ${math ? "Math" : "Reading & Writing"} · ${skill} · ${difficulty}\n\n${q.passage ? `${q.passage}\n\n` : ""}${q.question}\n\n${q.options.map((o, i) => `${LETTERS[i]}) ${o}`).join("\n")}`;
   await send(env, text, { reply_markup: { inline_keyboard: [LETTERS.map((L, i) => ({ text: L, callback_data: `sat:${n}:${i}` }))] } });
 }
 
-export async function answerSat(env, q, data) {
-  const [, n, oi] = data.split(":").map(Number);
-  if (q?.message) await tg(env, "editMessageReplyMarkup", { chat_id: q.message.chat.id, message_id: q.message.message_id }).catch(() => {});
+// Shared by the Telegram buttons and the app's Daily tab. Returns { error } or the graded result.
+export async function gradeSat(env, n, oi) {
   const s = await getSat(env);
   const cur = s.current;
-  if (!cur || cur.n !== n || cur.answered) return send(env, cur?.n === n ? "You already answered this one 🙂" : "That question expired. A new one comes tomorrow!");
+  if (!cur || cur.n !== n || cur.answered) return { error: cur?.n === n ? "You already answered this one 🙂" : "That question expired. A new one comes tomorrow!" };
+  if (!(oi >= 0 && oi <= 3)) return { error: "Pick A, B, C or D." };
   const right = oi === cur.answer;
   cur.answered = true;
+  cur.picked = oi;
   s.total++;
   if (right) s.correct++;
   s.recent = [...s.recent, right].slice(-30);
@@ -79,6 +82,15 @@ export async function answerSat(env, q, data) {
   let streak = 0;
   for (let i = s.recent.length - 1; i >= 0 && s.recent[i]; i--) streak++;
   await env.DB.put("sat", JSON.stringify(s));
+  return { right, streak, s, cur };
+}
+
+export async function answerSat(env, q, data) {
+  const [, n, oi] = data.split(":").map(Number);
+  if (q?.message) await tg(env, "editMessageReplyMarkup", { chat_id: q.message.chat.id, message_id: q.message.message_id }).catch(() => {});
+  const g = await gradeSat(env, n, oi);
+  if (g.error) return send(env, g.error);
+  const { right, streak, s, cur } = g;
   const last10 = s.recent.slice(-10);
   return send(env, `${right ? `✅ Correct! ${LETTERS[oi]}${streak >= 3 ? ` · ${streak} in a row 🔥` : ""}` : `❌ Not quite: it's ${LETTERS[cur.answer]}) ${cur.options[cur.answer]}`}\n\n${cur.explanation}\n\nLast ${last10.length}: ${last10.filter(Boolean).length}/${last10.length} · all time ${s.correct}/${s.total}`);
 }

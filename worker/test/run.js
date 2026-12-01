@@ -428,15 +428,38 @@ check("long text split into Notion-sized paragraphs", paragraphs(`a\n\n${"x".rep
   check("app: api needs login", (await call("/app/api/send", { text: "hi" })).status, 401);
   check("app: icon served", (await appRoutes(new Request("https://x.dev/app/icon-192.png"), env, new URL("https://x.dev/app/icon-192.png"))).headers.get("Content-Type"), "image/png");
   await call("/app/api/login/start", {});
-  const code = telegram.at(-1).text.match(/\d{6}/)[0];
-  check("app: wrong code refused", (await call("/app/api/login", { code: code === "000000" ? "111111" : "000000" })).status, 400);
-  const { data } = await call("/app/api/login", { code, device: "test" });
+  const code = telegram.at(-1).text.match(/code: ([A-Z2-9]{8})/)[1];
+  check("app: wrong code refused", (await call("/app/api/login", { code: code === "AAAAAAAA" ? "BBBBBBBB" : "AAAAAAAA" })).status, 400);
+  const { data } = await call("/app/api/login", { code: code.toLowerCase(), device: "test" }); // typed in lowercase still works
   check("app: right code gives a session", typeof data.token === "string" && data.token.length > 60, true);
   const before = telegram.length;
   store.set("todos", JSON.stringify([{ id: 1, uid: "a", task: "Physics lab", due: null }]));
   const todos = await call("/app/api/send", { text: "/todos" }, data.token);
   check("app: /todos answered in the app", /Physics lab/.test(todos.data.messages.map((m) => m.text).join(" ")), true);
   check("app: nothing sent to Telegram", telegram.length - before, 0);
+  {
+    // Daily tab: SAT hides the answer until he picks, then grades it; habits tick
+    const { todayISO: t } = await import("../src/dates.js");
+    store.set("sat", JSON.stringify({ n: 3, total: 0, correct: 0, recent: [], skills: {}, current: { n: 3, skill: "circles", math: true, difficulty: "easy", answer: 2, options: ["a", "b", "c", "d"], question: "q?", explanation: "why", date: t() } }));
+    store.set("habits", JSON.stringify({ list: [{ id: 1, name: "Music", days: [] }], log: {} }));
+    const d = (await call("/app/api/daily", undefined, data.token)).data;
+    check("daily: shape", [Object.keys(d).sort().join(","), d.sat.options.length, "answer" in d.sat, d.habits[0].done, typeof d.workout.streak].join("|"), "article,date,habits,sat,workout|4|false|false|number");
+    const a = (await call("/app/api/daily/sat", { n: 3, i: 2 }, data.token)).data;
+    check("daily: SAT graded + answer shown after", [a.right, a.sat.answered, a.sat.answer, a.sat.picked, a.sat.score.correct].join(","), "true,true,2,2,1");
+    check("daily: SAT can't be answered twice", !!(await call("/app/api/daily/sat", { n: 3, i: 0 }, data.token)).data.error, true);
+    check("daily: habit ticked", (await call("/app/api/daily/habit", { id: 1 }, data.token)).data.habits[0].done, true);
+    // "Get one now" after the morning read went out: the same article comes back, history unchanged
+    const realFetch = globalThis.fetch;
+    const item = (n) => `<item><title>T${n}</title><link>https://x.test/${n}</link><description>d</description></item>`;
+    globalThis.fetch = async (u) => String(u).includes("generativelanguage")
+      ? new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"i":0,"summary":["s"],"why":"w","think":"k"}' }] } }] }))
+      : new Response(`<rss>${item(1)}${item(2)}</rss>`);
+    store.set("space_date", t());
+    store.set("space_history", JSON.stringify(["https://x.test/2"]));
+    const sp = (await call("/app/api/daily/space", {}, data.token)).data;
+    check("daily: space read now = this morning's article", [sp.article?.link, JSON.parse(store.get("space_history")).length].join(","), "https://x.test/2,1");
+    globalThis.fetch = realFetch;
+  }
   const { callTool } = await import("../src/app.js");
   const r = await callTool(env, "add_todos", { tasks: [{ task: "Buy milk", due: "" }] });
   check("call tool: to-do added", /Buy milk/.test(r.result) && JSON.parse(store.get("todos")).some((t) => t.task === "Buy milk"), true);
@@ -697,6 +720,25 @@ for (const f of readdirSync(wfDir).filter((x) => x.endsWith(".yml"))) {
   check("course: nothing planned after Dec 29 or on Christmas", p.days.some((d) => d.date > "2026-12-29" || d.date.endsWith("12-24") || d.date.endsWith("12-25")), false);
   check("course: mark by id", (await markCourse(env, ["p1"])).map((t) => t.id), ["p1"]);
   check("course: mark by title words", (await markCourse(env, ["task 2"])).map((t) => t.id), ["p2"]);
+
+  const { canvasDone, tokenDaysLeft } = await import("../src/canvas.js");
+  check("canvas: token days left", [tokenDaysLeft("2026-11-30", "2026-11-30"), tokenDaysLeft("2026-11-30", "2026-12-27"), tokenDaysLeft("2026-11-30", "2027-01-02")], [30, 3, -3]);
+  const req = (completed) => ({ completed });
+  const cTasks = [
+    { id: "a", done: false, items: ["Lesson 1: X", "Engage: X – Y", "Quiz X"] },
+    { id: "b", done: false, items: ["Engage: Z", "Quiz Z"] },
+    { id: "c", done: false, items: ["Not on Canvas"] },
+    { id: "d", done: true, items: ["Quiz W"] },
+  ];
+  const cItems = [
+    { title: "Lesson 1: X", completion_requirement: null }, // subheader: ignored
+    { title: "Engage: X - Y", completion_requirement: req(true) }, // dash and spacing differ
+    { title: "Quiz  X", completion_requirement: req(true) },
+    { title: "Engage: Z", completion_requirement: req(true) },
+    { title: "Quiz Z", completion_requirement: req(false) },
+    { title: "Quiz W", completion_requirement: req(true) },
+  ];
+  check("canvas: only fully completed, not-yet-done tasks", canvasDone(cTasks, cItems), { ids: ["a"], matched: 3 });
 
   const { answerSat } = await import("../src/daily.js");
   kv.set("sat", JSON.stringify({ n: 1, total: 0, correct: 0, recent: [], skills: {}, current: { n: 1, skill: "percentages", answer: 2, options: ["a", "b", "c", "d"], explanation: "because" } }));

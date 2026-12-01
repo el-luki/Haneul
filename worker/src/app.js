@@ -161,7 +161,7 @@ export async function appRoutes(request, env, url) {
     // so WebGL (the PC liquid glass) can't sample them directly. Only the three backgrounds, cached a week.
     const nasa = p.match(/^\/app\/nasa\/(iss073e0982261|iss072e159172|iss067e141213)\.jpg$/);
     if (nasa) {
-      const cache = caches.default, key = new Request(url.toString());
+      const cache = caches.default, key = new Request(url.origin + url.pathname);
       const hit = await cache.match(key);
       if (hit) return hit;
       const r = await fetch(`https://images-assets.nasa.gov/image/${nasa[1]}/${nasa[1]}~large.jpg`);
@@ -173,7 +173,7 @@ export async function appRoutes(request, env, url) {
   }
   if (!p.startsWith("/app/api/")) return new Response("not found", { status: 404 });
   const route = p.slice("/app/api/".length);
-  const GETS = ["setup", "week", "focus", "phone", "history", "feed", "latest", "audio", "notion", "settings", "now", "profile", "ringing", "outreach", "today", "bgimg", "sky", "bible", "course", "social", "social/xcheck", "tks"];
+  const GETS = ["setup", "week", "focus", "phone", "history", "feed", "latest", "audio", "notion", "settings", "now", "profile", "ringing", "outreach", "today", "bgimg", "sky", "bible", "course", "social", "social/xcheck", "tks", "daily"];
   if (request.method !== (GETS.includes(route) ? "GET" : "POST")) return new Response("method not allowed", { status: 405 });
 
   if (route === "login/start") return loginStart(env);
@@ -195,7 +195,7 @@ export async function appRoutes(request, env, url) {
     if (route === "ringing") return json({ ringing: await ringingNow(env) });
     if (route === "profile") return json(await profile(env));
     if (route === "today") return json(await todayPanel(env));
-    if (route === "course") { const m = await import("./course.js"); const c = await m.getCourse(env); return json(c ? { course: c, plan: m.coursePlan(c) } : { course: null }); }
+    if (route === "course") { const m = await import("./course.js"); const c = await m.getCourse(env); const canvas = await (await import("./canvas.js")).canvasView(env); return json(c ? { course: c, plan: m.coursePlan(c), canvas } : { course: null, canvas }); }
     if (route === "social") { const m = await import("./social.js"); const s = await m.getSocial(env); const { xReady } = await import("./xpost.js"); const { liStatus } = await import("./lipost.js"); return json({ ...s, today: todayISO(), streak: m.socialStreak(s), streakX: m.socialStreak(s, todayISO(), "x"), xReady: xReady(env) && (await env.DB.get("x_mode")) !== "share", xShareMode: xReady(env) && (await env.DB.get("x_mode")) === "share", li: await liStatus(env), newsletter: await (await import("./newsletter.js")).getNewsletter(env) }); }
     if (route === "week") return json(await (await import("./week.js")).weekStats(env));
     if (route === "setup") return json(await setupSteps(env));
@@ -207,6 +207,8 @@ export async function appRoutes(request, env, url) {
     if (route === "phone/ping") return json(await (await import("./phoneping.js")).pingPhone(env));
     if (route === "phone/send") return json(await (await import("./phoneping.js")).sendToPhone(env, body));
     if (route === "phone/nudge") return json(await (await import("./phoneping.js")).setNudge(env, body.minutes));
+    if (route === "daily") return json(await (await import("./dailytab.js")).dailyState(env));
+    if (route.startsWith("daily/")) return json(await (await import("./dailytab.js")).dailyAction(env, route, body));
     if (route === "tks") { const { tksStatus } = await import("./tkslife.js"); return json(await tksStatus(env)); }
     if (route.startsWith("tks/")) {
       const m = await import("./tkslife.js");
@@ -227,6 +229,8 @@ export async function appRoutes(request, env, url) {
     if (route === "social/text") { const { saveSocialText } = await import("./social.js"); return json(await saveSocialText(env, body)); }
     if (route === "social/new") { const { draftSocial } = await import("./social.js"); return json({ day: await draftSocial(env, { again: true }) }); } // ~10 s: written right away
     if (route === "course/mark") { const { markCourse } = await import("./course.js"); return json({ changed: await markCourse(env, [String(body.id || "")], body.done !== false) }); }
+    if (route === "course/lab") { await env.BG_JOBS.send({ kind: "lab_redraft", id: String(body.id || "") }); return json({ queued: true }); } // Gemini takes ~20 s
+    if (route === "course/sync") { await env.BG_JOBS.send({ kind: "canvas_sync" }); return json({ queued: true }); }
     if (route === "course/import") { const { importCourse } = await import("./course.js"); return json(await importCourse(env, body)); }
     if (route === "bible") { const { bibleMonth } = await import("./bible.js"); return json(await bibleMonth(env, q.get("m"))); }
     if (route === "bible/save") { const { setBibleDay } = await import("./bible.js"); return json(await setBibleDay(env, String(body.date || ""), body.day || {})); }
@@ -265,7 +269,8 @@ export async function appRoutes(request, env, url) {
 // ---------- Login with a code sent to Telegram ----------
 async function loginStart(env) {
   if (await env.DB.get("app_login_wait")) return json({ ok: true, again: true }); // one code per minute
-  const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+  const ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 32 letters, no 0/O or 1/I mix-ups
+  const code = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => ABC[b & 31]).join("");
   await env.DB.put("app_login_code", JSON.stringify({ code, tries: 0 }), { expirationTtl: 300 });
   await env.DB.put("app_login_wait", "1", { expirationTtl: 60 });
   // always Telegram (even in app-only mode), so Alex can't lock himself out
@@ -276,7 +281,7 @@ async function loginStart(env) {
 async function login(env, body) {
   const saved = await env.DB.get("app_login_code", "json");
   if (!saved) return json({ error: "That code expired. Ask for a new one." }, 400);
-  if (String(body.code || "").trim() !== saved.code) {
+  if (String(body.code || "").replace(/\s/g, "").toUpperCase() !== saved.code) {
     saved.tries++;
     if (saved.tries >= 5) await env.DB.delete("app_login_code");
     else await env.DB.put("app_login_code", JSON.stringify(saved), { expirationTtl: 300 });
@@ -454,7 +459,10 @@ async function outreachRoute(env, route, body) {
   switch (route) {
     case "outreach": { const { trackerStatus } = await import("./tracker.js"); return { ...(await outreachState(env)), tracker: await trackerStatus(env).catch(() => null) }; }
     case "outreach/save": return { contact: await updateContact(env, id || null, body.fields || {}) };
-    case "outreach/delete": await env.FEED.prepare("DELETE FROM outreach WHERE id = ?").bind(id).run(); return { ok: true };
+    case "outreach/delete":
+      await env.FEED.prepare("UPDATE outreach_drafts SET status = 'cancelled' WHERE contact_id = ? AND status IN ('draft','approved','failed')").bind(id).run();
+      await env.FEED.prepare("DELETE FROM outreach WHERE id = ?").bind(id).run();
+      return { ok: true };
     case "outreach/log": {
       const c = await getContact(env, id);
       if (!c) return { error: "no such contact" };

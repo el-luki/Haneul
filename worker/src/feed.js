@@ -104,6 +104,12 @@ export async function appMode(env) {
   return (await env.DB.get("app_mode").catch(() => null)) === "app" ? "app" : "both";
 }
 
+// The daily items (SAT, article, workout, habits) go to the app's Daily tab instead of the chat:
+// app-only mode, and not when Alex asked for one from the app himself (env.APP_SINK: answer in the chat).
+export async function dailyOnly(env) {
+  return !env.APP_SINK && (await appMode(env)) === "app";
+}
+
 // ---------- Web push (no payload: the phone then fetches the newest messages itself) ----------
 const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const jwtCache = new Map();

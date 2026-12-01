@@ -272,7 +272,7 @@ export default {
         else if (message.body.kind === "wrapped") await sendWrapped(env, haneulSays);
         else if (message.body.kind === "outreach_weekly") await weeklySearch(env);
         else if (message.body.kind === "outreach_prep") await prepOutreach(env);
-        else if (message.body.kind === "outreach_discover") await (await import("./outreach.js")).discoverMentors(env);
+        else if (message.body.kind === "outreach_discover") { const o = await import("./outreach.js"); await (env.TAVILY_API_KEY ? o.discoverWeb(env, 3) : o.discoverMentors(env)); }
         else if (message.body.kind === "outreach_discover_web") await (await import("./outreach.js")).discoverWeb(env, message.body.want || 10);
         else if (message.body.kind === "outreach_research_all") await (await import("./outreach.js")).researchAll(env);
         else if (message.body.kind === "social") await (await import("./social.js")).socialDaily(env, haneulSays);
@@ -288,6 +288,8 @@ export default {
         else if (message.body.kind === "app_video") await onVideo({ app_file: message.body.file, caption: message.body.caption || "" }, env);
         else if (message.body.kind === "tracker_sync") await (await import("./tracker.js")).syncTracker(env);
         else if (message.body.kind === "tks_sync") await (await import("./tkslife.js")).tksSync(env, haneulSays);
+        else if (message.body.kind === "lab_redraft") await (await import("./canvas.js")).redraftLab(env, message.body.id);
+        else if (message.body.kind === "canvas_sync") await (await import("./canvas.js")).canvasSync(env, haneulSays);
         else if (message.body.kind === "tks_backfill") await (await import("./tkslife.js")).tksBackfill(env, message.body);
         else if (message.body.kind === "braindates_sync") await (await import("./tracker.js")).syncBraindates(env);
         else if (message.body.kind === "notion_sync") {

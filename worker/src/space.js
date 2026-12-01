@@ -1,4 +1,6 @@
 import { gemini, parseJson } from "./gemini.js";
+import { todayISO } from "./dates.js";
+import { dailyOnly } from "./feed.js";
 import { send, typing } from "./telegram.js";
 
 // ---------- Space-tech article of the day ----------
@@ -26,13 +28,17 @@ export function rssItems(xml) {
   return items;
 }
 
-export async function runSpaceArticle(env) {
-  await typing(env);
+// quiet: from the Daily tab's button: store it for the tab, nothing in the chat.
+export async function runSpaceArticle(env, { quiet = false } = {}) {
+  if (!quiet) await typing(env);
   const history = (await env.DB.get("space_history", "json")) || [];
   const lists = await Promise.all(
     SPACE_FEEDS.map((u) => fetch(u, { headers: { "User-Agent": "HaneulBot/1.0" } }).then((r) => (r.ok ? r.text() : "")).then(rssItems).catch(() => []))
   );
-  const fresh = lists.flatMap((l) => l.slice(0, 8)).filter((it) => !history.includes(it.link));
+  // the tab's button on a day the morning read already went out (before the tab stored it): the same article again
+  const again = quiet && (await env.DB.get("space_date")) === todayISO() ? lists.flat().find((it) => it.link === history.at(-1)) : null;
+  const fresh = again ? [again] : lists.flatMap((l) => l.slice(0, 8)).filter((it) => !history.includes(it.link));
+  if (!fresh.length && quiet) throw new Error("couldn't reach the space news sites right now");
   if (!fresh.length) return send(env, "🚀 Couldn't reach the space news sites right now. Try /space later.");
 
   const list = fresh.map((it, i) => `[${i}] ${it.title}: ${it.text}`).join("\n");
@@ -46,7 +52,9 @@ ${list}
 Return JSON: {"i": number, "summary": ["3 short points about what it says"], "why": "one line on why it's worth reading for Alex", "think": "one question to think about while reading"}`;
   const r = parseJson((await gemini(env, [{ role: "user", parts: [{ text: prompt }] }], { json: true })));
   const pick = fresh[r.i] || fresh[0];
-  await env.DB.put("space_history", JSON.stringify([...history, pick.link].slice(-150)));
+  if (!again) await env.DB.put("space_history", JSON.stringify([...history, pick.link].slice(-150)));
+  await env.DB.put("space_today", JSON.stringify({ date: todayISO(), title: pick.title, link: pick.link, summary: r.summary || [], why: r.why || "", think: r.think || "" }), { expirationTtl: 60 * 60 * 48 });
+  if (quiet || (await dailyOnly(env))) return; // it's in the Daily tab; nothing in the chat
   return send(
     env,
     `🚀 Space-tech read of the day\n${pick.title}\n${pick.link}\n\n${(r.summary || []).map((s) => `• ${s}`).join("\n")}\n\n` +

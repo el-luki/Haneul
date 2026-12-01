@@ -209,6 +209,7 @@ ${await workBlock(env)}
 ${await bibleContext(env).catch(() => "")}
 ${await phoneContext(env).catch(() => "")}
 ${await courseContext(env).catch(() => "")}
+${await (await import("./canvas.js")).canvasContext(env).catch(() => "")}
 ${await satContext(env).catch(() => "")}
 ${await socialContext(env).catch(() => "")}
 ${await newsletterContext(env).catch(() => "")}

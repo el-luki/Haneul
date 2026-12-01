@@ -476,7 +476,7 @@ export function cleanDraft(subject, body) {
 }
 
 // Web search for the research: Tavily (secret TAVILY_API_KEY, free 1,000 searches/month; ~6 a day here).
-// Without the key, Gemini's own Google Search tool, which the free tier refuses on Gemini 3 (one 429, then news).
+// Without the key, research falls back to news headlines (Gemini's Google Search tool isn't on the free tier).
 async function tavily(env, query, max = 6) {
   const res = await fetch("https://api.tavily.com/search", {
     method: "POST",
@@ -500,8 +500,9 @@ Return ONLY JSON:
  "facts": ["2-3 specific, checkable things about ${team ? "the company's" : "THEIR own"} work (projects, papers, talks, launches, missions), with month/year"],
  "gnc": "one line: how this touches guidance/navigation/control or propulsion, or \"\" if it doesn't"}
 Only what the results support; never guess.`;
+  if (!env.TAVILY_API_KEY) return { error: "no TAVILY_API_KEY" };
   let r, sources;
-  if (env.TAVILY_API_KEY) {
+  {
     const web = await tavily(env, team ? `${c.org} guidance navigation control` : `"${c.name}" ${c.org}`);
     if (!web.length) return { error: "no web results" };
     r = parseJson(await gemini(env, [{ role: "user", parts: [{ text: `${ask}
@@ -511,12 +512,6 @@ Web results:
 ${web.map((w, i) => `[${i + 1}] ${w.title} (${w.url})\n${w.text}`).join("\n\n")}` }] }], { json: true, models }));
     r.facts = (Array.isArray(r.facts) ? r.facts : []).filter((f) => /\[\d+\]/.test(String(f))).map((f) => String(f).replace(/\s*\[\d+\]/g, "")); // a fact without its source is dropped
     sources = web.length;
-  } else {
-    const found = [];
-    const text = await gemini(env, [{ role: "user", parts: [{ text: `Use Google Search. ${ask}` }] }], { models: ["gemini-flash-latest"], tools: [{ google_search: {} }], sources: found });
-    if (!found.length) return { error: "answered without searching" }; // no sources = not verified, use the news instead
-    r = parseJson(text);
-    sources = found.length;
   }
   return {
     verified: r.verified !== false, why: String(r.why || "").slice(0, 160), role: String(r.role || "").slice(0, 160),
@@ -531,7 +526,7 @@ const webFresh = (c) => !!c.web?.at && c.web.at > addDaysISO(todayISO(), -30);
 async function saveWeb(env, id, g) {
   const c = await getContact(env, id);
   if (!c) return;
-  c.web = { at: todayISO(), verified: g.verified, why: g.why || "", role: g.role || "", facts: g.facts || [], gnc: g.gnc || "", sources: g.sources || 0 };
+  c.web = { at: todayISO(), verified: g.verified, why: g.why || "", role: g.role || "", facts: g.facts || [], gnc: g.gnc || "", sources: g.sources || 0, error: g.error || "" };
   if (g.facts?.length) c.research = g.facts;
   if (g.verified === false) {
     c.flag = `Haneul couldn't confirm this person on the web (${g.why || "no match"}). Check them before writing.`.slice(0, 300);
@@ -550,7 +545,7 @@ export async function researchAll(env) {
   for (const c of left.slice(0, 8)) {
     const g = await groundedResearch(env, c, MODELS_LIGHT).catch((err) => ({ error: err.message }));
     if (g.error && /HTTP \d{3}|overloaded/.test(g.error)) { stop = g.error.slice(0, 160); break; }
-    await saveWeb(env, c.id, g.error ? { verified: undefined, why: g.error } : g); // no results / unreadable: marked, not retried for 30 days
+    await saveWeb(env, c.id, g.error ? { verified: undefined, why: g.error, error: g.error } : g); // no results / unreadable: prep searches again
     done++;
     await new Promise((r) => setTimeout(r, 4000)); // the free Gemini tier allows ~15 calls a minute
   }
@@ -558,6 +553,23 @@ export async function researchAll(env) {
   await env.DB.put("outreach_research_all", JSON.stringify({ at: Date.now(), done, more, stop }), { expirationTtl: 86400 * 30 });
   if (more > 0 && done && !stop) await env.BG_JOBS.send({ kind: "outreach_research_all" });
   return { done, more, stop };
+}
+
+// A person found by discovery → a new contact (unverified), an update in the feed, and a Hunter email search.
+async function addFoundMentor(env, x, { source, bio, where, linkedin = "" }) {
+  const id = slug(`${x.org} ${x.name}`);
+  if (await getContact(env, id)) return false;
+  await saveContact(env, addLog({
+    id, name: String(x.name).slice(0, 80), title: String(x.title || "").slice(0, 80), org: String(x.org).slice(0, 80), orgLine: "", growth: "",
+    skills: (x.skills || []).slice(0, 4).map((s) => String(s).slice(0, 40)), email: "", emailQuality: "none",
+    fit: Math.max(1, Math.min(5, Number(x.fit) || 3)), stage: "research", followUps: 0, lastContact: null,
+    notes: String(x.why || "").slice(0, 300), ask: String(x.ask || "").slice(0, 300), bio,
+    flag: `Found by Haneul ${where} (unverified): check it's the right person before writing.`, source, linkedin, meeting: "", log: [],
+  }, `Found by Haneul ${where}`));
+  await env.FEED.prepare("INSERT OR IGNORE INTO outreach_updates (at, kind, org, title, url, source) VALUES (?, 'lead', ?, ?, ?, 'Haneul')")
+    .bind(Date.now(), String(x.org).slice(0, 80), `New mentor: ${x.name} (${x.org}): ${String(x.why || "").slice(0, 160)}`, `lead:${id}`).run();
+  if (hunterReady(env)) await hunterFind(env, id).catch((err) => console.error("hunter discover:", err.message));
+  return true;
 }
 
 // Find `want` new mentors named in web results (space GNC / propulsion), add them, then research them.
@@ -594,20 +606,8 @@ ${web.map((w, i) => `[${i + 1}] ${w.title} (${w.url})\n${w.text}`).join("\n\n")}
   }
   let added = 0;
   for (const x of people.slice(0, want)) {
-    const id = slug(`${x.org} ${x.name}`);
-    if (await getContact(env, id)) continue;
-    await saveContact(env, addLog({
-      id, name: String(x.name).slice(0, 80), title: String(x.title || "").slice(0, 80), org: String(x.org).slice(0, 80), orgLine: "", growth: "",
-      skills: (x.skills || []).slice(0, 4).map((s) => String(s).slice(0, 40)), email: "", emailQuality: "none",
-      fit: Math.max(1, Math.min(5, Number(x.fit) || 3)), stage: "research", followUps: 0, lastContact: null,
-      notes: String(x.why || "").slice(0, 300), ask: String(x.ask || "").slice(0, 300), bio: `On the web: ${String(x.snippet || "").slice(0, 400)} (${x.url})`,
-      flag: "Found by Haneul on the web: check it's the right person before writing.", source: "web",
-      linkedin: /linkedin\.com\/in\//.test(x.url) ? x.url : "", meeting: "", log: [],
-    }, "Found by Haneul on the web"));
-    await env.FEED.prepare("INSERT OR IGNORE INTO outreach_updates (at, kind, org, title, url, source) VALUES (?, 'lead', ?, ?, ?, 'Haneul')")
-      .bind(Date.now(), String(x.org).slice(0, 80), `New mentor: ${x.name} (${x.org}): ${String(x.why || "").slice(0, 160)}`, `lead:${id}`).run();
-    added++;
-    if (hunterReady(env)) await hunterFind(env, id).catch((err) => console.error("hunter discover:", err.message));
+    const bio = `On the web: ${String(x.snippet || "").slice(0, 400)} (${x.url})`;
+    if (await addFoundMentor(env, x, { source: "web", bio, where: "on the web", linkedin: /linkedin\.com\/in\//.test(x.url) ? x.url : "" })) added++;
   }
   await env.DB.put("outreach_discover_last", JSON.stringify({ at: Date.now(), queries, added, names: people.slice(0, want).map((p) => p.name) }), { expirationTtl: 86400 * 14 });
   if (added) await env.BG_JOBS.send({ kind: "outreach_research_all" }); // verify the new people
@@ -933,21 +933,7 @@ ${results.join("\n").slice(0, 9000)}` }] }], { json: true, models: MODELS_SMART 
   }
   people = people.slice(0, 3);
   let added = 0;
-  for (const x of people) {
-    const id = slug(`${x.org} ${x.name}`);
-    if (await getContact(env, id)) continue;
-    await saveContact(env, addLog({
-      id, name: String(x.name).slice(0, 80), title: String(x.title || "").slice(0, 80), org: String(x.org).slice(0, 80), orgLine: "", growth: "",
-      skills: (x.skills || []).slice(0, 4).map((s) => String(s).slice(0, 40)), email: "", emailQuality: "none",
-      fit: Math.max(1, Math.min(5, Number(x.fit) || 3)), stage: "research", followUps: 0, lastContact: null,
-      notes: String(x.why || "").slice(0, 300), ask: String(x.ask || "").slice(0, 300), bio: `In the news: ${String(x.headline || "").slice(0, 300)}`,
-      flag: "Found by Haneul in today's news (unverified): check it's the right person before writing.", source: "news", linkedin: "", meeting: "", log: [],
-    }, "Found by Haneul in the news"));
-    await env.FEED.prepare("INSERT OR IGNORE INTO outreach_updates (at, kind, org, title, url, source) VALUES (?, 'lead', ?, ?, ?, 'Haneul')")
-      .bind(Date.now(), String(x.org).slice(0, 80), `New mentor: ${x.name} (${x.org}): ${String(x.why || "").slice(0, 160)}`, `lead:${id}`).run();
-    added++;
-    if (hunterReady(env)) await hunterFind(env, id).catch((err) => console.error("hunter discover:", err.message));
-  }
+  for (const x of people) if (await addFoundMentor(env, x, { source: "news", bio: `In the news: ${String(x.headline || "").slice(0, 300)}`, where: "in today's news" })) added++;
   await env.DB.put("outreach_discover_last", JSON.stringify({ at: Date.now(), queries, added, names: people.map((p) => p.name) }), { expirationTtl: 86400 * 14 });
   return { added, names: people.map((p) => p.name) };
 }

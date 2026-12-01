@@ -19,8 +19,12 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta
 
+from pathlib import Path
+
 import brief
 
+# The outline lives in docs/ so Alex can edit it without touching code.
+MONTHLY_OUTLINE = (Path(__file__).resolve().parent.parent / "docs" / "newsletter-monthly.md").read_text(encoding="utf-8")
 
 def month_data(month):
     worker_url = os.environ.get("WORKER_URL", "").rstrip("/")
@@ -48,17 +52,27 @@ def html_to_text(raw):
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
+MONTH_GOALS = re.compile(r"(?i)\b(next month|january|february|march|april|may|june|july|august|september|october|november|december)['’]?s goals")
+
+
+def pick_monthly(posts):
+    """Newest (title, text) with a month's-goals section; weekly issues only have "Up Next". Falls back to the newest."""
+    return next((p for p in posts if MONTH_GOALS.search(p[1])), posts[0] if posts else ("", ""))
+
+
 def last_newsletter():
-    """Latest post from the Substack RSS feed: (title, plain text)."""
+    """Latest MONTHLY post from the Substack RSS feed: (title, plain text)."""
     feed = brief.CONFIG.get("newsletter_feed")
     if not feed:
         return "", ""
     try:
         root = ET.fromstring(brief.http_get(feed))
-        item = root.find("./channel/item")
         ns = {"content": "http://purl.org/rss/1.0/modules/content/"}
-        body = item.findtext("content:encoded", default="", namespaces=ns) or item.findtext("description", "")
-        return item.findtext("title", ""), html_to_text(body)
+        posts = [
+            (item.findtext("title", ""), html_to_text(item.findtext("content:encoded", default="", namespaces=ns) or item.findtext("description", "")))
+            for item in root.findall("./channel/item")
+        ]
+        return pick_monthly(posts)
     except Exception as exc:
         print(f"Couldn't read the newsletter feed: {exc}", file=sys.stderr)
         return "", ""
@@ -105,28 +119,22 @@ def build_update():
     )
     join = lambda items, key: "\n".join(f"- {i[key][:400]}" for i in items) or "(none)"
 
-    prompt = f"""Write a FIRST DRAFT of Alex Rivera's "{month_name} Newsletter!" for Substack.
-Alex is an 11th-grade student in TKS (The Knowledge Society) who builds engineering projects.
+    prompt = f"""Write a FIRST DRAFT of Alex Rivera's {month_name} monthly newsletter for Substack.
+Alex is a student in TKS (The Knowledge Society) who builds engineering projects. He also sends a
+short weekly issue; this is the bigger monthly roundup.
 This is a draft for Alex to edit, so mark anything you're unsure about with [check] and never invent
 achievements, numbers, links or events that aren't in the data below.
 
-COPY THE STYLE AND STRUCTURE OF ALEX'S PREVIOUS ISSUE (below):
-- title line "{month_name} Newsletter!" and a one-line subtitle
-- opens with "Hey everyone!" and a short intro paragraph
-- sections, in this order: TKS Updates · Month's Highlights · Personal & Engineering Projects ·
-  How last month's goals went · Next Month's Goals ({next_month})
-  (drop "About Me"; it was only for the first issue)
-- warm, earnest, first person ("I"), polished but conversational; NO emojis
-- bullets for highlights/projects/goals; project bullets start with the project name and a colon
-- ends with "Thanks for reading!", an invitation to reply with feedback, then "Best," and "Alex"
-- plain text for Telegram: put each section heading on its own line in CAPITALS, no markdown symbols
-- 350-550 words
+FOLLOW THIS OUTLINE EXACTLY (last month = the previous issue below, next month = {next_month}):
+{MONTHLY_OUTLINE}
 
-For "How last month's goals went": go through the goals listed in the previous issue one by one and say
-what the data shows (done / progress / no info → [check]).
-For "Next Month's Goals": suggest 5-7 goals that build on this month (Alex will edit them).
+Output: plain text for Telegram/Notion. Put each section heading on its own line (emoji + words), and
+use no markdown symbols (no #, no **). Leave the Slack post out.
 
-PREVIOUS ISSUE ({prev_title or "not found"}):
+For the goals scorecard, go through the goals listed in the previous issue one by one and say what the
+data shows (done / partly / missed / no info → [check]).
+
+PREVIOUS MONTHLY ISSUE ({prev_title or "not found"}):
 {prev_text[:6000] or "(couldn't load it)"}
 
 THIS MONTH'S DATA ({month_name} {first.year}):

@@ -23,11 +23,18 @@ const SEND_AT = { weekday: "Sun", hour: 17, minute: 0 };
 const PLAN_AT = { weekday: "Sun", hour: 15, minute: 0 };
 export const SCHEDULE = { DRAFT_AT, EDIT_AT, SEND_AT, PLAN_AT };
 
-// The format every issue follows (from TKS Session 11 + his brand template).
-export const FORMAT = `1. Hook: one surprising question or picture.
-2. Why it works: the core explanation in plain words (he is a Thinker: explain why something works).
-3. This week's progress: what he built or tried, including what broke.
-4. The ask: ONE specific way a reader can help.`;
+// The format every issue follows. Keep in sync with docs/newsletter-weekly.md (the Worker can't read files).
+export const FORMAT = `Title: names the most interesting thing this week (not the date). Subtitle: "This week: ..., ... and ...".
+1. Hook: 2-3 sentences, one surprising fact, question or picture, then one line on the idea connecting the issue.
+2. About me: one italic line for new readers ("If you're new here: I'm Alex, an Innovator at TKS (The Knowledge Society) working toward GNC and aerospace...", link your-github-user.github.io).
+3. 🧠 The Idea: why it works, from first principles, in plain words (he is a Thinker). Define every acronym the first time.
+4. 🛠️ What I Built: what changed this week, with proof (demo link, repo, GIF, a real number), or [check: add link/GIF].
+5. 💥 What Broke: one real failure or surprise: expected, happened, changed, lesson. Never invent one; if none, [check: what broke this week?].
+6. 🎯 Up Next: one line on last week's goals (done / not done each), then 3 goals for next week that can each be answered done or not done.
+7. The ask: ONE specific way a reader can help (🙋 One Ask).
+8. 🙏 Shout-out (optional): [ask first: name].
+Close with a one-line italic takeaway, "Thanks for reading!", "Best, Alex".
+On the last Sunday of the month there is no weekly: the monthly roundup replaces it.`;
 
 export const PRIVACY = "Never his address, school, schedule, phone number or live location. Never name, quote or show another person (write [ask first: name] instead). Family, health and personal life stay out.";
 

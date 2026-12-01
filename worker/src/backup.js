@@ -15,6 +15,8 @@ export const BACKUP_KEYS = [
   "chat", "chat_lang", "workout", "reading", "velocity_info", "velocity_seen",
   "app_voice", "app_mode", "app_calls", "notion", "listens_after", "calls_scheduled",
   "work", "work_feeds", "bible", "outreach_profile", "course", "sat", "qotd", "social",
+  // added later (2026-11-19 → 27)
+  "newsletter", "debriefs", "focus_log", "focus_playlist", "braindates", "tks_people", "tracker", "substack_feed", "phone_nudge_min",
 ];
 
 // D1 tables and the columns that are backed up (no audio blobs).
@@ -24,6 +26,7 @@ export const BACKUP_TABLES = {
   outreach: ["id", "data", "updated"],
   outreach_drafts: ["id", "contact_id", "kind", "to_addr", "subject", "body", "status", "send_at", "sent_at", "thread_id", "error", "created"],
   outreach_updates: ["id", "at", "kind", "org", "title", "url", "source", "seen"],
+  screen_events: ["id", "ts", "state"],
 };
 export const TABLE_PAGE = 400; // small pages keep each request under the free 10 ms CPU limit
 

@@ -229,6 +229,11 @@ export async function runReminders(env) {
       await env.DB.put("tks_slot", slot);
       await env.BG_JOBS.send({ kind: "tks_sync" }, { delaySeconds: 30 });
     }
+    // Canvas (AP Physics 1A progress + scores) on the same 30-min slots
+    if (env.CANVAS_TOKEN && (await env.DB.get("canvas_slot")) !== slot) {
+      await env.DB.put("canvas_slot", slot);
+      await env.BG_JOBS.send({ kind: "canvas_sync" }, { delaySeconds: 60 });
+    }
   }
 
   // Notion: hourly two-way memory sync (+ a one-time copy of older data), in the background queue.

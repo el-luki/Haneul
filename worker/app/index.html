@@ -182,7 +182,7 @@
   .login h1 { margin: 10px 0 0; font-size: 30px; letter-spacing: -0.03em; }
   .login p { margin: 0 0 8px; color: var(--muted); max-width: 300px; }
   .primary { height: 48px; padding: 0 26px; border-radius: 999px; background: var(--grad); color: var(--me-text); font-weight: 650; box-shadow: 0 10px 30px -10px rgba(var(--acc2-rgb),.7); }
-  .code { width: 220px; height: 58px; text-align: center; letter-spacing: 10px; font-size: 26px; font-weight: 600; border-radius: 18px; border: 1px solid var(--border); background: var(--surface); color: var(--text); outline: none; }
+  .code { width: 260px; height: 58px; text-align: center; letter-spacing: 6px; font-size: 26px; font-weight: 600; border-radius: 18px; border: 1px solid var(--border); background: var(--surface); color: var(--text); outline: none; }
   .code:focus { border-color: rgba(var(--acc-rgb),.5); }
   .err { color: var(--bad); min-height: 1.4em; font-size: 14px; }
 
@@ -552,6 +552,11 @@
   .cstat { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; font-size: 12.5px; }
   .cstat span { padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.07); }
   .cstat .bad { background: rgba(255,90,95,.14); color: var(--bad); } .cstat .good { background: rgba(70,227,164,.14); color: var(--good); }
+  .cv details { border-top: 1px solid var(--border); } .cv summary { padding: 10px 14px; cursor: pointer; font-size: 14px; }
+  .cv .draft { white-space: pre-wrap; font-size: 13px; line-height: 1.5; padding: 4px 14px 10px; color: var(--text-2); }
+  .cv .acts { display: flex; gap: 14px; padding: 0 14px 12px; font-size: 13px; }
+  .cv .it { display: flex; gap: 10px; padding: 6px 14px; font-size: 13px; } .cv .it .s { width: 16px; flex: none; color: var(--good); } .cv .it.todo .s { color: var(--muted); }
+  .cv .it.hd { font-weight: 600; color: var(--muted); padding-top: 10px; }
   /* Biblia (church sheet Monthly) */
   .bhead { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
   .bhead h2 { flex: 1; margin: 0; font-size: 20px; letter-spacing: -.01em; }
@@ -652,6 +657,18 @@
   @keyframes tagfade { 0% { opacity: 0; transform: translate(-50%, -22px); } 12%, 80% { opacity: 1; transform: translate(-50%, -22px); } 100% { opacity: 0; transform: translate(-50%, -22px); } }
   /* sidebar + menu buttons: on hover (or tap) each icon does one small move that fits it */
   #railChat { --ic: ic-wiggle; } #railPhy, .acts2 [data-act="physics"] { --ic: ic-spin; } #railBib, .acts2 [data-act="biblia"] { --ic: ic-tilt; }
+  #railDaily, .acts2 [data-act="daily"] { --ic: ic-tick; } @keyframes ic-tick { 35% { transform: scale(1.14) rotate(-8deg); } 70% { transform: scale(.96) rotate(3deg); } }
+  /* Daily tab: SAT options, the article and the workout routine */
+  .dpad { padding: 12px 14px; font-size: 14px; } .dpad p { margin: 0 0 8px; } .dpad .passage { white-space: pre-wrap; color: var(--muted); }
+  .satopts { display: grid; gap: 8px; margin-top: 10px; }
+  .satopt { text-align: left; padding: 10px 13px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); font-size: 14px; }
+  .satopt:not(:disabled):hover { border-color: rgba(var(--acc-rgb),.5); } .satopt:disabled { cursor: default; }
+  .satopt.right { border-color: #4cc38a; background: rgba(76,195,138,.15); } .satopt.wrong { border-color: #e5636b; background: rgba(229,99,107,.13); }
+  .dpad .mtxt { white-space: pre-wrap; }
+  .dpad .eq { display: block; text-align: center; font: italic 17px/1.5 "Cambria Math", "STIX Two Math", Cambria, "Times New Roman", serif; margin: 4px 0; }
+  .dpad .eq i, .satopt i, .dpad .mtxt i { font-family: "Cambria Math", Cambria, "Times New Roman", serif; }
+  .dpad sup, .satopt sup { font-size: .72em; line-height: 0; }
+  .dpad ul, .dpad ol { margin: 6px 0 8px; padding-left: 20px; } .dpad li { margin: 3px 0; }
   #railTks, .acts2 [data-act="tkslife"] { --ic: ic-hop; } #railOut, .acts2 [data-act="outreach"] { --ic: ic-send; } #railNotion, .acts2 [data-act="notion"] { --ic: ic-wiggle; }
   #railPhoto, .acts2 [data-act="photo"] { --ic: ic-pulse; } #railSettings, .acts2 [data-act="settings"] { --ic: ic-slide; }
   .acts2 [data-act="focus"] { --ic: ic-pulse; } #railWeek, .acts2 [data-act="week"] { --ic: ic-rise; } .acts2 [data-act="call"] { --ic: ic-ring; } .acts2 [data-act="wake"] { --ic: ic-pulse; } #railPing { --ic: ic-ring; }
@@ -1084,13 +1101,14 @@
   <h1>Haneul</h1>
   <p>I'll send a login code to your Telegram.</p>
   <button class="primary" id="sendCode">Send me a code</button>
-  <input id="code" class="code hidden" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">
+  <input id="code" class="code hidden" autocapitalize="characters" autocomplete="one-time-code" spellcheck="false" maxlength="8" placeholder="••••••••" aria-label="Login code">
   <div class="err" id="loginErr"></div>
 </section>
 
 <nav id="rail" class="hidden" aria-label="Haneul">
   <button type="button" id="railSky" aria-label="The sky over Lima now"><span class="scene" id="skyScene"></span><span class="tmp" id="skyTemp"></span></button>
   <button type="button" class="ri on" id="railChat" data-tip="Chat" aria-label="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></button>
+  <button type="button" class="ri" id="railDaily" data-tip="Daily" aria-label="Daily"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4M9 14.5l2 2 4-4"/></svg></button>
   <button type="button" class="ri" id="railPhy" data-tip="AP Physics" aria-label="AP Physics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="1.6" fill="currentColor"/><ellipse cx="12" cy="12" rx="9" ry="3.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(120 12 12)"/></svg></button>
   <button type="button" class="ri" id="railBib" data-tip="Biblia" aria-label="Biblia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h11a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h11"/><path d="M11.5 7.5v5M9.5 9.5h4"/></svg></button>
   <button type="button" class="ri" id="railTks" data-tip="TKS.life" aria-label="TKS.life"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 19c0-3 2.2-5 5-5s5 2 5 5M11 19c0-3 2.2-5 5-5s5 2 5 5"/></svg></button>
@@ -1213,6 +1231,14 @@
   <div class="pbody" id="phyBody"></div>
 </section>
 <button class="ghost hidden" id="physicsBtn" aria-label="AP Physics"></button>
+<section id="daily" class="panel hidden" aria-label="Daily">
+  <header>
+    <button class="ghost" id="dailyBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="who"><div class="name">Daily</div><div class="sub">SAT · space read · workout · habits</div></div>
+  </header>
+  <div class="pbody" id="dailyBody"></div>
+</section>
+<button class="ghost hidden" id="dailyBtn" aria-label="Daily"></button>
 
 <section id="biblia" class="panel hidden" aria-label="Biblia">
   <header>
@@ -1331,9 +1357,9 @@ $("sendCode").onclick = async () => {
   } catch (e) { $("loginErr").textContent = e.message; }
 };
 $("code").oninput = async () => {
-  const code = $("code").value.replace(/\D/g, "");
+  const code = $("code").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
   $("code").value = code;
-  if (code.length !== 6) return;
+  if (code.length !== 8) return;
   try {
     const ua = navigator.userAgent;
     const device = navigator.userAgentData?.platform || (/Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : "browser");
@@ -2308,7 +2334,7 @@ const eqChip = (q) => { const [c, t] = EQ[q] || EQ.none; return `<span class="ch
 const whenText = (ms) => { const d = new Date(ms); return d.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); };
 const daysAgo = (iso) => iso ? Math.round((Date.now() - Date.parse(iso + "T12:00:00")) / 86400000) : null;
 
-const PANELS = ["outreach", "notion", "biblia", "physics", "tkslife"];
+const PANELS = ["outreach", "notion", "biblia", "physics", "tkslife", "daily"];
 function showPanel(id) { for (const p of PANELS) $(p).classList.toggle("hidden", p !== id); enterAnim($(id)); }
 // when a panel's skeleton turns into real content, let the content arrive softly
 for (const p of PANELS) {
@@ -2394,6 +2420,80 @@ function wireTks(box) {
   }));
   box.querySelectorAll("[data-tkcopy]").forEach((b) => (b.onclick = async () => { const id = b.dataset.tkcopy; try { await navigator.clipboard.writeText(box.querySelector(`[data-tkx="${id}"]`).value); toast("Copied: paste it on TKS.life"); } catch {} window.open("https://tks.life/braindates", "_blank", "noopener"); }));
   box.querySelectorAll("[data-tkskip]").forEach((b) => (b.onclick = async () => { await api("tks/skip", { id: b.dataset.tkskip }).catch(() => {}); loadTks(); }));
+}
+// ---------- Daily: SAT question, space-tech read, workout, habits (dailytab.js) ----------
+let dailyInfo = null;
+async function loadDaily() {
+  if (!dailyInfo) $("dailyBody").innerHTML = '<div class="skel"></div><div class="skel"></div>';
+  try { dailyInfo = await api("daily"); } catch (e) { if (e.message !== "login") $("dailyBody").innerHTML = `<p class="hint">Couldn't load · ${esc(e.message)}</p>`; return; }
+  renderDaily();
+}
+function renderDaily() { const box = $("dailyBody"); box.innerHTML = dailyView(); wireDaily(box); }
+$("dailyBtn").onclick = () => { showPanel("daily"); loadDaily(); };
+$("dailyBack").onclick = () => $("daily").classList.add("hidden");
+// The SAT question comes as plain text math (x^2, sqrt(3), <=): show it as math. Lines that are just an
+// equation (y = 2x + 4) get their own centered row with italic variables.
+function mathInline(s) {
+  return esc(s)
+    .replace(/\bsqrt\(([^()]*)\)/g, "√($1)").replace(/\bsqrt\s*(\d+|[a-z])\b/g, "√$1")
+    .replace(/&lt;=/g, "≤").replace(/&gt;=/g, "≥").replace(/!=/g, "≠").replace(/\bpi\b/g, "π")
+    .replace(/(\w|\))\s*\*\s*(?=[\w(])/g, "$1 · ")
+    .replace(/\^\(([^()]+)\)|\^(-?[\w.]+)/g, (_, a, b) => `<sup>${a ?? b}</sup>`)
+    .replace(/(^|[^-]) - /g, "$1 − ").replace(/(^|[=(\s])-(?=[\w(√])/g, "$1−");
+}
+const isEq = (line) => line.length < 70 && /[=<>≤≥]/.test(line) && !/[a-z]{4,}/i.test(line.replace(/sqrt/g, ""));
+function mathText(s, math) {
+  if (!math) return `<span class="mtxt">${esc(s)}</span>`;
+  s = String(s);
+  // older questions ran the equations into the sentence: "y = 2x + 4 y = x^2 In the system…"
+  if (!s.includes("\n") && /^\s*[a-z]\s*=/.test(s)) s = s.replace(/(\S) (?=[a-z] = )/g, "$1\n").replace(/([\w)]) (?=[A-Z][a-z]+ )/, "$1\n");
+  return s.split("\n").map((l) => isEq(l.trim()) ? `<span class="eq">${mathInline(l.trim()).replace(/(^|[^A-Za-z_&;#<\/])([a-z]{1,3})(?![A-Za-z_;>])/g, "$1<i>$2</i>")}</span>`
+    : `<span class="mtxt">${mathInline(l).replace(/(^|[\s(,])([b-hj-z])(?=[\s),.?;:]|$)/g, "$1<i>$2</i>")}</span>`).join("");
+}
+function dailyView() {
+  const d = dailyInfo; if (!d) return "";
+  const L = ["A", "B", "C", "D"], q = d.sat, a = d.article, w = d.workout;
+  const sat = !q ? emptyArt("Today's SAT question isn't here yet. It comes after school (10:00 on weekends).", "rest")
+    : `<div class="dpad"><p class="hint" style="margin:0 0 8px">${q.math ? "Math" : "Reading &amp; Writing"} · ${esc(q.skill)} · ${esc(q.difficulty)}</p>
+      ${q.passage ? `<p class="${q.math ? "" : "passage"}">${mathText(q.passage, q.math)}</p>` : ""}<p><b>${mathText(q.question, q.math)}</b></p>
+      <div class="satopts">${q.options.map((o, i) => `<button type="button" class="satopt ${q.answered ? (i === q.answer ? "right" : i === q.picked ? "wrong" : "") : ""}" data-sat="${i}" ${q.answered ? "disabled" : ""}>${L[i]}) ${q.math ? mathInline(o) : esc(o)}</button>`).join("")}</div>
+      ${q.answered ? `<p style="margin-top:10px">${q.picked === q.answer ? "✅ Correct!" : `❌ It's ${L[q.answer]}.`} ${mathText(q.explanation, q.math)}</p>` : ""}
+      <p class="hint" style="margin:6px 0 0">Last ${q.score.of}: ${q.score.last}/${q.score.of} · all time ${q.score.correct}/${q.score.total}</p></div>`;
+  const art = !a ? emptyArt("No space-tech read yet today. It comes in the morning (6:10 on school days, 9:30 on weekends).", "rest") + '<div class="btnrow" style="justify-content:center;margin:0 0 14px"><button type="button" class="ghostbtn" id="spaceNow">Get one now</button></div>'
+    : `<div class="dpad"><p><b>${esc(a.title)}</b></p><ul>${a.summary.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
+      ${a.why ? `<p>🎯 ${esc(a.why)}</p>` : ""}${a.think ? `<p>🤔 ${esc(a.think)}</p>` : ""}</div>`;
+  const wk = !w.on ? '<p class="hint dpad">Workout tracking is paused (/workout on).</p>'
+    : w.rest ? emptyArt("Rest day today. Enjoy your day!", "rest")
+    : !w.planned ? emptyArt("Today's workout gets planned at 6:00.", "rest")
+    : `<div class="dpad"><p><b>${esc(w.label)}</b> · ${esc(w.start)}</p>
+      ${w.routine.length ? w.routine.map((t) => `<p style="white-space:pre-wrap">${esc(t)}</p>`).join("") : '<p class="hint">The routine shows up here 5 minutes before.</p>'}
+      ${w.status ? `<p>${w.status === "done" ? "✅ Done" : "⏭️ Skipped"} · streak ${w.streak}</p>` : `<div class="btnrow"><button type="button" class="primary" data-wk="done">Done</button><button type="button" class="ghostbtn" data-wk="skip">Skip</button></div>`}</div>`;
+  const hb = d.habits.length ? d.habits.map((h) => `<button type="button" class="crow ${h.done ? "done" : ""}" data-hb="${h.id}" aria-pressed="${h.done}"><span class="ck">✓</span><span class="tt">${esc(h.name)}</span><span class="when">🔥 ${h.streak}</span></button>`).join("")
+    : '<p class="hint dpad">No habits due today.</p>';
+  return `<section class="nsec"><div class="nhead"><span>${IC.pen}</span><b>SAT question</b></div>${sat}</section>
+    <section class="nsec"><div class="nhead"><span>${IC.rocket}</span><b>Space-tech read</b>${a ? `<a href="${esc(a.link)}" target="_blank" rel="noopener">read ↗</a>` : ""}</div>${art}</section>
+    <section class="nsec"><div class="nhead"><span>${IC.flame}</span><b>Workout</b></div>${wk}</section>
+    <section class="nsec"><div class="nhead"><span>${IC.repeat}</span><b>Habits</b></div>${hb}</section>`;
+}
+function wireDaily(box) {
+  const act = async (route, body, b) => {
+    if (b) b.disabled = true;
+    const r = await api(route, body).catch((e) => ({ error: e.message }));
+    if (r.date) dailyInfo = r;
+    if (r.error) toast(r.error, { kind: "err" });
+    renderDaily();
+    return r;
+  };
+  box.querySelectorAll("[data-sat]").forEach((b) => (b.onclick = async () => {
+    const r = await act("daily/sat", { n: dailyInfo.sat.n, i: Number(b.dataset.sat) }, b);
+    if (r.right) celebrate($("dailyBody").querySelector(".satopt.right") || b, "Correct");
+  }));
+  box.querySelectorAll("[data-hb]").forEach((b) => (b.onclick = () => act("daily/habit", { id: Number(b.dataset.hb) }, b)));
+  box.querySelector("#spaceNow")?.addEventListener("click", (e) => { e.target.textContent = "Picking one… (~20 s)"; act("daily/space", {}, e.target); });
+  box.querySelectorAll("[data-wk]").forEach((b) => (b.onclick = async () => {
+    const r = await act("daily/workout", { status: b.dataset.wk }, b);
+    if (r.workout?.status === "done") celebrate($("dailyBody").querySelectorAll(".nsec")[2], "Logged");
+  }));
 }
 const shareUrl = (net, text) => net === "x" ? `https://x.com/intent/post?text=${encodeURIComponent(text)}` : `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}`;
 // The weekly newsletter (newsletter.js): the issue that's next, its draft outline, and what's coming.
@@ -2729,9 +2829,10 @@ function renderPhysics() {
   const groups = []; for (const t of c.tasks) { const g = t.unit ? `Unit ${t.unit}` : /Final/.test(t.title) ? "Final" : t.title.includes("2nd") ? "Unit 4" : t.title.includes("1st") ? "Unit 2" : "Exams"; const last = groups[groups.length - 1]; if (last && last.name === g) last.tasks.push(t); else groups.push({ name: g, tasks: [t] }); }
   box.innerHTML = `<div class="ohero"><div class="big"><b>${p.pct}%</b><span>of Semester A · due ${dayShort(c.deadline)}</span></div><div class="bar"><i style="width:${p.pct}%"></i></div>
       <div class="cstat"><span>${p.doneTasks}/${p.allTasks} tasks</span><span>${Math.round(p.leftMin / 60)} h left</span><span>${p.daysLeft} days left</span><span>~${p.perWeekday} min / school day</span>${pace}</div></div>
+    ${canvasHtml(phy.canvas)}
     <section class="nsec"><div class="nhead"><span>${IC.pin}</span><b>Today</b></div>${todayTasks.length || doneToday.length ? [...doneToday, ...todayTasks.filter((t) => !doneToday.includes(t))].map(row).join("") : emptyArt("Nothing planned today. Rest, or get ahead!", "rest")}</section>
     ${groups.map((g) => `<section class="nsec"><div class="nhead"><b>${esc(g.name)}</b><span class="hint" style="margin:0 0 0 auto;font-size:12px">${g.tasks.filter((t) => t.done).length}/${g.tasks.length}</span></div>${g.tasks.map(row).join("")}</section>`).join("")}
-    <p class="hint">Tick a task when it's done in Canvas (or just tell Haneul). The plan re-spreads what's left over the days that are left.</p>`;
+    <p class="hint">Haneul ticks tasks off from Canvas every 30 min (you can still tick one yourself). The plan re-spreads what's left over the days that are left.</p>`;
   box.querySelectorAll("[data-ct]").forEach((b) => (b.onclick = async () => {
     const t = c.tasks.find((x) => x.id === b.dataset.ct);
     b.classList.toggle("done"); b.classList.add("just");
@@ -2740,6 +2841,30 @@ function renderPhysics() {
     loadPhysics();
   }));
 }
+
+// Canvas: what Haneul read from the course (status, lab drafts, scores, every item)
+function canvasHtml(cv) {
+  if (!cv?.connected) return "";
+  const status = cv.expired ? '<span class="bad">Canvas token expired: make a new one</span>' : cv.error ? `<span class="bad">Canvas error: ${esc(cv.error.why.slice(0, 120))}</span>` : cv.synced ? `checked ${whenText(Date.parse(cv.synced))}` : "first check coming";
+  const tok = cv.tokenDaysLeft != null && !cv.expired ? ` · token: ${cv.tokenDaysLeft} days left` : "";
+  const pct = (s) => Math.round((s.score / s.possible) * 100);
+  const drafts = Object.entries(cv.drafts || {});
+  const mods = []; for (const it of cv.items) { const last = mods[mods.length - 1]; if (last && last.name === it.module) last.items.push(it); else mods.push({ name: it.module, items: [it] }); }
+  return `<section class="nsec cv"><div class="nhead"><b>Canvas</b><span class="hint" style="margin:0 0 0 auto;font-size:12px">${status}${tok}</span><a href="#" id="cvSync">check now</a></div>
+    ${drafts.length ? `<div class="hint" style="padding:6px 14px 0">Lab drafts: the setup is done for you. Run the lab, then fill in the data and conclusion yourself.</div>` + drafts.map(([id, d]) => `<details><summary>🧪 ${esc(d.title)}</summary><div class="draft">${esc(d.draft)}</div>
+      <div class="acts"><a href="#" data-copy="${id}">copy</a>${d.url ? `<a href="${esc(d.url)}" target="_blank" rel="noopener">open in Canvas</a>` : ""}<a href="#" data-redo="${id}">redo draft</a></div></details>`).join("") : ""}
+    ${cv.scores.length ? `<details><summary>Scores (${cv.scores.length})</summary>${cv.scores.map((s) => `<div class="it"><span class="s" style="color:var(--${pct(s) < 70 ? "bad" : "good"})">${pct(s)}%</span><span style="flex:1">${esc(s.name)}</span><span class="hint" style="margin:0">${s.score}/${s.possible}</span></div>`).join("")}</details>` : ""}
+    ${mods.length ? `<details><summary>Everything in the course (${cv.items.filter((i) => i.req && i.done).length}/${cv.items.filter((i) => i.req).length} done)</summary>${mods.map((m) => `<div class="it hd">${esc(m.name)}</div>` + m.items.map((i) => i.type === "SubHeader" ? `<div class="it hd">${esc(i.title)}</div>` : `<div class="it ${i.done ? "" : "todo"}"><span class="s">${i.req ? (i.done ? "✓" : "○") : ""}</span>${i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener" style="flex:1">${esc(i.title)}</a>` : `<span style="flex:1">${esc(i.title)}</span>`}</div>`).join("")).join("")}</details>` : ""}
+  </section>`;
+}
+document.addEventListener("click", async (e) => {
+  const a = e.target.closest("#cvSync, [data-copy], [data-redo]");
+  if (!a || !a.closest("#physics")) return;
+  e.preventDefault();
+  if (a.id === "cvSync") { a.textContent = "checking… (~1 min)"; await api("course/sync", {}).catch(() => {}); setTimeout(loadPhysics, 60000); }
+  else if (a.dataset.copy) { await navigator.clipboard.writeText(phy.canvas.drafts[a.dataset.copy].draft).catch(() => {}); a.textContent = "copied"; }
+  else { a.textContent = "redrafting… (~30 s)"; await api("course/lab", { id: a.dataset.redo }).catch(() => {}); setTimeout(loadPhysics, 30000); }
+});
 
 // ---------- Biblia: the church's monthly sheet (Monthly), in Spanish ----------
 const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
@@ -3194,6 +3319,7 @@ function startRingTone() {
 function hubTiles() {
   const t = (id, icon, label, sub = "", extra = "") => `<button type="button" data-act="${id}" ${extra}><span class="ic">${icon}</span>${label}${sub ? `<span class="sub2">${sub}</span>` : ""}</button>`;
   return `<div class="acts2">
+    ${t("daily", IC.check, "Daily", "SAT · read · workout")}
     ${t("focus", IC.target, "Focus", "25 · 45 · 90 min")}
     ${t("week", IC.trend, "This week", "week in review")}
     ${t("outreach", IC.mail, "Mentors", "TKS outreach")}
@@ -3215,6 +3341,7 @@ function wireHub(box) {
     week: go(() => openWeek()),
     biblia: go(() => $("bibliaBtn").click()),
     tkslife: go(() => $("tksBtn").click()),
+    daily: go(() => $("dailyBtn").click()),
     physics: go(() => $("physicsBtn").click()),
     notion: go(() => $("notionBtn").click()),
     call: go(() => startCallSafe()),
@@ -3337,6 +3464,7 @@ $("railWeek").onclick = () => openWeek();
 $("railChat").onclick = () => { showPanel(null); scrollDown(); input.focus(); };
 $("railBib").onclick = () => $("bibliaBtn").click();
 $("railTks").onclick = () => $("tksBtn").click();
+$("railDaily").onclick = () => $("dailyBtn").click();
 $("railPhy").onclick = () => $("physicsBtn").click();
 $("railOut").onclick = () => $("outreachBtn").click();
 $("railNotion").onclick = () => $("notionBtn").click();
@@ -3344,7 +3472,7 @@ $("railPhoto").onclick = () => $("fileInput").click();
 $("railSettings").onclick = () => $("settingsBtn").click();
 // the rail shows which screen is open
 new MutationObserver(() => {
-  const rails = { outreach: "railOut", notion: "railNotion", tkslife: "railTks", physics: "railPhy", biblia: "railBib" };
+  const rails = { outreach: "railOut", notion: "railNotion", tkslife: "railTks", physics: "railPhy", biblia: "railBib", daily: "railDaily" };
   let any = false;
   for (const [p, r] of Object.entries(rails)) { const open = !$(p).classList.contains("hidden"); any ||= open; $(r).classList.toggle("on", open); }
   $("railChat").classList.toggle("on", !any);
