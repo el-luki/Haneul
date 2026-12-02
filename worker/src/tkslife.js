@@ -104,10 +104,21 @@ export async function tksDisconnect(env) {
 async function getState(env) {
   return (await env.DB.get("tks", "json")) || { seenLogs: [], seenRecv: [], seenOpen: [], drafted: [], drafts: [] };
 }
+// Posted / skipped drafts are also kept in their own key ("tks_done": { id: status }), written BEFORE the post, so a sync
+// that loaded the state earlier and saves it later can't turn a posted draft back into a draft (and get it posted twice).
 async function saveState(env, st) {
+  const done = (await env.DB.get("tks_done", "json")) || {};
+  for (const d of st.drafts) if (done[d.id]) d.status = done[d.id];
   st.seenLogs = st.seenLogs.slice(-300); st.seenRecv = st.seenRecv.slice(-300); st.seenOpen = st.seenOpen.slice(-300); st.drafted = st.drafted.slice(-300);
   st.drafts = st.drafts.filter((d) => d.status === "draft" || Date.now() - d.created < 14 * 86400000).slice(-60);
   await env.DB.put("tks", JSON.stringify(st));
+  const keep = Object.fromEntries(Object.entries(done).filter(([id]) => st.drafts.some((d) => d.id === id)));
+  if (Object.keys(keep).length !== Object.keys(done).length) await env.DB.put("tks_done", JSON.stringify(keep));
+}
+async function markDraft(env, id, status) {
+  const done = (await env.DB.get("tks_done", "json")) || {};
+  if (status) done[id] = status; else delete done[id];
+  await env.DB.put("tks_done", JSON.stringify(done));
 }
 
 export async function tksStatus(env) {
@@ -355,14 +366,17 @@ ${news.map((n) => `- ${n}`).join("\n")}`, { maxTexts: 2 }).catch((err) => consol
 export async function tksPost(env, { id, text, title }) {
   const st = await getState(env);
   const d = st.drafts.find((x) => x.id === id);
-  if (!d || d.status !== "draft") return { error: "that draft is gone" };
+  if (!d || d.status !== "draft" || ((await env.DB.get("tks_done", "json")) || {})[id]) return { error: "that draft is gone" };
   const body = String(text ?? d.text).trim();
   if (!body) return { error: "it's empty" };
-  if (d.kind === "highfive") {
-    await tks(env, "POST", `/high-fives/${d.recipientId}`, { message: body });
-  } else {
-    if (!d.peopleIds?.length) return { error: `I couldn't find ${d.name} on TKS.life; log it there yourself` };
-    await tks(env, "POST", "/completed-brain-dates", { peopleIds: d.peopleIds, happenedAt: d.happenedAt, title: String(title ?? d.title).slice(0, 120), note: body, requestId: crypto.randomUUID() });
+  if (d.kind !== "highfive" && !d.peopleIds?.length) return { error: `I couldn't find ${d.name} on TKS.life; log it there yourself` };
+  await markDraft(env, id, "posted"); // claim it first
+  try {
+    if (d.kind === "highfive") await tks(env, "POST", `/high-fives/${d.recipientId}`, { message: body });
+    else await tks(env, "POST", "/completed-brain-dates", { peopleIds: d.peopleIds, happenedAt: d.happenedAt, title: String(title ?? d.title).slice(0, 120), note: body, requestId: crypto.randomUUID() });
+  } catch (err) {
+    await markDraft(env, id, null); // not posted: it can be tried again
+    throw err;
   }
   d.text = body;
   if (title) d.title = title;
@@ -375,7 +389,8 @@ export async function tksPost(env, { id, text, title }) {
 export async function tksSkip(env, { id }) {
   const st = await getState(env);
   const d = st.drafts.find((x) => x.id === id);
-  if (d) d.status = "skipped";
+  if (d) { d.status = "skipped"; await markDraft(env, id, "skipped"); }
   await saveState(env, st);
   return { ok: true };
 }
+export { saveState as saveTksStateForTest };

@@ -521,6 +521,28 @@ check("long text split into Notion-sized paragraphs", paragraphs(`a\n\n${"x".rep
   const FEED = { prepare: () => ({ bind: () => ({ first: async () => ({ id: 1, status: "draft", contact_id: "x" }), run: async () => ({}) }) }) };
   check("outreach: bad address refused", (await approveDraft({ FEED }, 1, { to: "not an email", subject: "Hi", body: "Hello" })).error, "that email address doesn't look right");
   check("outreach: empty text refused", (await approveDraft({ FEED }, 1, { to: "a@b.com", subject: "", body: "" })).error, "subject and text can't be empty");
+
+  // two timer runs at once send an approved email only once (the claim in the database)
+  const { sendDueForTest } = await import("../src/outreach.js");
+  const row = { id: 7, status: "approved", send_at: 0, to_addr: "mentor@example.com", subject: "Hi", body: "Hello", kind: "first", contact_id: "c" };
+  const D1 = { prepare: (sql) => ({ bind: (...a) => ({
+    all: async () => ({ results: row.status === "approved" ? [{ ...row }] : [] }),
+    first: async () => null,
+    run: async () => {
+      if (/SET status = 'sending'/.test(sql)) { if (row.status !== "approved") return { meta: { changes: 0 } }; row.status = "sending"; return { meta: { changes: 1 } }; }
+      if (/SET status = 'sent'/.test(sql)) row.status = "sent";
+      return { meta: { changes: 1 } };
+    },
+  }) }) };
+  const kvO = new Map();
+  const oEnv = { FEED: D1, GMAIL_SCRIPT_URL: "https://gmail.test/x", GMAIL_SCRIPT_SECRET: "s", TELEGRAM_BOT_TOKEN: "x", TELEGRAM_CHAT_ID: "1",
+    DB: { async get(k, ty) { const v = kvO.get(k); return v === undefined ? null : ty === "json" ? JSON.parse(v) : v; }, async put(k, v) { kvO.set(k, v); }, async delete(k) { kvO.delete(k); } } };
+  let gmailSends = 0;
+  const realFetchO = globalThis.fetch;
+  globalThis.fetch = async (url) => { if (String(url).includes("gmail.test")) { gmailSends++; return new Response('{"ok":true,"threadId":"t"}'); } return new Response('{"ok":true,"result":{"message_id":1}}'); };
+  await Promise.all([sendDueForTest(oEnv), sendDueForTest(oEnv)]);
+  globalThis.fetch = realFetchO;
+  check("outreach: two runs at once send the email once", [gmailSends, row.status], [1, "sent"]);
 }
 
 // The worker's own routes really run (a missing import once crashed /outreach-brief in production)
@@ -739,6 +761,17 @@ for (const f of readdirSync(wfDir).filter((x) => x.endsWith(".yml"))) {
     { title: "Quiz W", completion_requirement: req(true) },
   ];
   check("canvas: only fully completed, not-yet-done tasks", canvasDone(cTasks, cItems), { ids: ["a"], matched: 3 });
+
+  // a lab with no instructions on Canvas doesn't block the drafts for the labs after it
+  const { draftNextLab } = await import("../src/canvas.js");
+  const labEnv = { ...env, CANVAS_TOKEN: "t" };
+  const labs = [1, 2].map((n) => ({ id: n, type: "Assignment", content_id: n, title: `Explore: Lab ${n} Lab Activity`, completion_requirement: { completed: false } }));
+  const realFetch2 = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ description: "" }));
+  await draftNextLab(labEnv, labs);
+  await draftNextLab(labEnv, labs);
+  globalThis.fetch = realFetch2;
+  check("canvas: empty labs are skipped, one per sync", Object.keys(JSON.parse(kv.get("lab_drafts"))), ["1", "2"]);
 
   const { answerSat } = await import("../src/daily.js");
   kv.set("sat", JSON.stringify({ n: 1, total: 0, correct: 0, recent: [], skills: {}, current: { n: 1, skill: "percentages", answer: 2, options: ["a", "b", "c", "d"], explanation: "because" } }));
@@ -1031,6 +1064,25 @@ for (const f of readdirSync(wfDir).filter((x) => x.endsWith(".yml"))) {
   check("tks: first 401 isn't a sign-out", signoutConfirmed(undefined), false);
   check("tks: 401s for 30 min aren't a sign-out", signoutConfirmed("2026-11-22T22:00:00Z", at("2026-11-22T22:30:00Z")), false);
   check("tks: 401s for 90 min are", signoutConfirmed("2026-11-22T22:00:00Z", at("2026-11-22T23:31:00Z")), true);
+}
+
+// TKS.life: a sync that saves an older copy of the state can't bring a posted draft back (no double post)
+{
+  const { tksPost, saveTksStateForTest } = await import("../src/tkslife.js");
+  const kv = new Map();
+  const env = { DB: { async get(k, ty) { const v = kv.get(k); return v === undefined ? null : ty === "json" ? JSON.parse(v) : v; }, async put(k, v) { kv.set(k, v); }, async delete(k) { kv.delete(k); } } };
+  kv.set("tks_auth", JSON.stringify({ access: "a", refresh: "r" }));
+  const state = { seenLogs: [], seenRecv: [], seenOpen: [], drafted: [], drafts: [{ id: "d1", kind: "highfive", recipientId: "u1", name: "Sam", text: "great chat!", status: "draft", created: Date.now() }] };
+  kv.set("tks", JSON.stringify(state));
+  const stale = JSON.parse(JSON.stringify(state)); // what a sync loaded before the post
+  let posts = 0;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, o) => { if (o?.method === "POST") posts++; return new Response("{}"); };
+  await tksPost(env, { id: "d1" });
+  await saveTksStateForTest(env, stale); // the sync finishes later and saves its old copy
+  check("tks: posted draft stays posted after a stale save", JSON.parse(kv.get("tks")).drafts[0].status, "posted");
+  check("tks: second post refused", [(await tksPost(env, { id: "d1" })).error, posts], ["that draft is gone", 1]);
+  globalThis.fetch = realFetch;
 }
 
 // Phone focus by calendar, debrief names, GitHub notes, focus helpers, week highlights

@@ -937,3 +937,4 @@ ${results.join("\n").slice(0, 9000)}` }] }], { json: true, models: MODELS_SMART 
   await env.DB.put("outreach_discover_last", JSON.stringify({ at: Date.now(), queries, added, names: people.map((p) => p.name) }), { expirationTtl: 86400 * 14 });
   return { added, names: people.map((p) => p.name) };
 }
+export { sendDue as sendDueForTest };

@@ -2848,7 +2848,7 @@ function canvasHtml(cv) {
   const status = cv.expired ? '<span class="bad">Canvas token expired: make a new one</span>' : cv.error ? `<span class="bad">Canvas error: ${esc(cv.error.why.slice(0, 120))}</span>` : cv.synced ? `checked ${whenText(Date.parse(cv.synced))}` : "first check coming";
   const tok = cv.tokenDaysLeft != null && !cv.expired ? ` · token: ${cv.tokenDaysLeft} days left` : "";
   const pct = (s) => Math.round((s.score / s.possible) * 100);
-  const drafts = Object.entries(cv.drafts || {});
+  const drafts = Object.entries(cv.drafts || {}).filter(([, d]) => !d.empty);
   const mods = []; for (const it of cv.items) { const last = mods[mods.length - 1]; if (last && last.name === it.module) last.items.push(it); else mods.push({ name: it.module, items: [it] }); }
   return `<section class="nsec cv"><div class="nhead"><b>Canvas</b><span class="hint" style="margin:0 0 0 auto;font-size:12px">${status}${tok}</span><a href="#" id="cvSync">check now</a></div>
     ${drafts.length ? `<div class="hint" style="padding:6px 14px 0">Lab drafts: the setup is done for you. Run the lab, then fill in the data and conclusion yourself.</div>` + drafts.map(([id, d]) => `<details><summary>🧪 ${esc(d.title)}</summary><div class="draft">${esc(d.draft)}</div>

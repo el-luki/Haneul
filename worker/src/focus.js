@@ -92,10 +92,6 @@ export function focusLine(f) {
   return `FOCUS SESSION: Alex is in a focus session right now (${f.label}, ${left} min left). Keep replies very short, and nudge him back to work if he's just chatting.`;
 }
 
-export async function focusMinutes(env, from) {
-  return ((await env.DB.get("focus_log", "json")) || []).filter((x) => x.date >= from);
-}
-
 // /focus · /focus 45 AP physics · /focus stop · /focus playlist <link>
 export async function onFocusCommand(env, arg) {
   const a = String(arg || "").trim();

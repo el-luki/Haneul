@@ -105,7 +105,7 @@ export async function runReminders(env) {
 
   // 1. Event reminders: important (PERSONAL) events starting in the next REMIND_MINUTES.
   const schedule = await env.DB.get("schedule", "json");
-  if (schedule) {
+  if (schedule) try {
     const reminded = (await env.DB.get("reminded", "json")) || {};
     const soon = schedule.events.filter((e) => {
       if (e.all_day || e.tag !== "PERSONAL") return false;
@@ -117,13 +117,11 @@ export async function runReminders(env) {
       const where = e.location ? `\n📍 ${e.location}` : "";
       await send(env, `⏰ In ${minutes} min (${e.start.slice(11, 16)}): ${e.title}${where}`);
       reminded[`${e.uid}|${e.start}`] = now;
-    }
-    if (soon.length) {
-      // forget reminders older than 2 days so this list stays small
+      // forget reminders older than 2 days so this list stays small; saved after each one, so a failed send doesn't repeat the others
       for (const [key, at] of Object.entries(reminded)) if (now - at > 2 * 86400000) delete reminded[key];
       await env.DB.put("reminded", JSON.stringify(reminded));
     }
-  }
+  } catch (err) { console.error("event reminders:", err.message); }
 
   // 1b. Space-tech article in the MORNING (he has no time to read in the afternoon): on the bus on school
   // days (6:10, before the 6:30 question of the day), 9:30 on weekends (between the question and the SAT).
@@ -142,18 +140,20 @@ export async function runReminders(env) {
   if (localHour() === AP_CHECKIN_HOUR && localMinute() >= AP_CHECKIN_MINUTE) {
     const today = todayISO();
     if ((await env.DB.get("ap_checkin_date")) !== today && (await env.DB.get("ap")) && !(await env.DB.get("course"))) {
-      await env.DB.put("ap_checkin_date", today);
-      await apCheckin(env);
+      await apCheckin(env).then(() => env.DB.put("ap_checkin_date", today)).catch((err) => console.error("ap checkin:", err.message));
     }
   }
 
   // 2b. Habit check-in, journal question and Korean lesson, once a day each.
   const today = todayISO();
   const hm = localHour() * 60 + localMinute();
+  // marked done only after it worked, so a failed send is tried again on the next tick (and doesn't stop the rest)
   const once = async (key, fn) => {
     if ((await env.DB.get(key)) === today) return;
-    await env.DB.put(key, today);
-    await fn();
+    try {
+      await fn();
+      await env.DB.put(key, today);
+    } catch (err) { console.error(`${key}:`, err.message); }
   };
   if (hm >= HABIT_HOUR * 60 + HABIT_MINUTE && hm < HABIT_HOUR * 60 + HABIT_MINUTE + 30) {
     await once("habit_checkin_date", () => habitCheckin(env));
@@ -191,9 +191,9 @@ export async function runReminders(env) {
   }
   // LinkedIn sign-in expiry heads-up (~60-day tokens), once a day at 9:00
   if (hm >= 9 * 60 && hm < 9 * 60 + 30) await once("li_expiry_date", async () => (await import("./lipost.js")).liExpiryNudge(env).catch(() => {}));
-  // LinkedIn + X drafts (school days 15:45, weekends 12:00)
+  // LinkedIn + X drafts (the time lives in social.js)
   {
-    const sAt = ["Sat", "Sun"].includes(localWeekday()) ? 12 * 60 : 15 * 60 + 45;
+    const sAt = (await import("./social.js")).socialDue();
     if (hm >= sAt && hm < sAt + 30) await once("social_date", () => env.BG_JOBS.send({ kind: "social" }));
   }
   // Focus sessions that ran out get logged; 15 min after a 1:1 ends, the 3 debrief questions

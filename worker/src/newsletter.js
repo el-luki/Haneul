@@ -16,12 +16,10 @@ import { workText } from "./work.js";
 // An issue counts as sent when a new post shows up on his Substack feed (work.js), or with /newsletter sent.
 // The big monthly TKS update (monthly.js) is separate: it's a recap of the month, built from these issues.
 
-export const SEND_DAY = "Sun";
 const DRAFT_AT = { weekday: "Thu", hour: 16, minute: 30 };
 const EDIT_AT = { weekday: "Sat", hour: 10, minute: 0 };
 const SEND_AT = { weekday: "Sun", hour: 17, minute: 0 };
 const PLAN_AT = { weekday: "Sun", hour: 15, minute: 0 };
-export const SCHEDULE = { DRAFT_AT, EDIT_AT, SEND_AT, PLAN_AT };
 
 // The format every issue follows. Keep in sync with docs/newsletter-weekly.md (the Worker can't read files).
 export const FORMAT = `Title: names the most interesting thing this week (not the date). Subtitle: "This week: ..., ... and ...".

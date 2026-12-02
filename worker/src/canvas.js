@@ -97,9 +97,13 @@ export async function canvasSync(env, haneulSays) {
   const items = modules.flatMap((m) => m.items.map((it) => ({ ...it, module: m.name })));
 
   const { ids, matched } = canvasDone(c.tasks, items);
-  const newly = c.tasks.filter((t) => ids.includes(t.id));
-  for (const t of newly) { t.done = true; t.doneOn = today; }
-  if (newly.length) await env.DB.put("course", JSON.stringify(c));
+  let newly = [];
+  if (ids.length) { // fresh copy: a task he ticked while Canvas was loading must not be undone
+    const fresh = await getCourse(env);
+    newly = fresh.tasks.filter((t) => ids.includes(t.id) && !t.done);
+    for (const t of newly) { t.done = true; t.doneOn = today; }
+    if (newly.length) await env.DB.put("course", JSON.stringify(fresh));
+  }
 
   const scores = assignments
     .filter((a) => a.submission?.score != null && a.points_possible)
@@ -147,7 +151,11 @@ export async function draftNextLab(env, items, forceId = null) {
   const it = todo[0];
   if (!it) return null;
   const handout = (await labHandout(env, it)).slice(0, 12000);
-  if (!handout) return null;
+  if (!handout) { // instructions only in a file: remember that, so the next lab still gets its draft
+    drafts[it.id] = { title: it.title, url: it.html_url || null, draft: "", empty: true, at: new Date().toISOString() };
+    await env.DB.put("lab_drafts", JSON.stringify(drafts));
+    return null;
+  }
   const draft = await gemini(env, [{ role: "user", parts: [{ text: `Alex (11th grade, AP Physics 1A online course at online school) has this lab next: "${it.title}".
 Here is the lab's own page from his course:
 """
@@ -189,7 +197,7 @@ export async function canvasContext(env) {
   const pct = (s) => Math.round((s.score / s.possible) * 100);
   const weak = (st.scores || []).filter((s) => pct(s) < 70).map((s) => `${s.name} (${pct(s)}%)`);
   const next = (st.items || []).filter((i) => i.req && !i.done).slice(0, 5).map((i) => i.title);
-  const drafts = Object.values((await env.DB.get("lab_drafts", "json")) || {}).map((d) => d.title);
+  const drafts = Object.values((await env.DB.get("lab_drafts", "json")) || {}).filter((d) => !d.empty).map((d) => d.title);
   return `CANVAS (she reads his course herself, synced ${st.synced.slice(0, 16)}):
 ${st.scores?.length ? `Scores, newest first: ${st.scores.slice(0, 8).map((s) => `${s.name} ${s.score}/${s.possible}`).join("; ")}.` : "No scores yet."}${weak.length ? ` WEAK (under 70%, worth redoing before exams): ${weak.join("; ")}.` : ""}
 Next unfinished Canvas items: ${next.join("; ") || "none"}.${drafts.length ? `\nLab write-up drafts ready in the app's AP Physics tab: ${drafts.join("; ")} (scaffolds: he still runs the lab and fills in data and conclusion).` : ""}`;
