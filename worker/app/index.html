@@ -17,7 +17,7 @@
     return pick;
   };
   var pal; try { pal = localStorage.getItem("haneul_palette"); } catch (e) {}
-  var BG = window.PALBG = {"haneul":["#0a0b1a","#f5f3fa"],"aurora":["#06121a","#f0f6f9"],"sunset":["#140a12","#fbf4f0"],"ocean":["#060a1b","#f2f5fc"],"matcha":["#06120e","#f1f8f3"],"mono":["#0b0b0b","#f4f4f4"]};
+  var BG = window.PALBG = {"haneul":["#0a0b1a","#f5f3fa"],"aurora":["#06121a","#f0f6f9"],"sunset":["#140a12","#fbf4f0"],"ocean":["#060a1b","#f2f5fc"],"matcha":["#06120e","#f1f8f3"],"mono":["#0b0b0b","#e3e6ec"]};
   window.applyPalette = function (p) {
     pal = BG[p] ? p : BG[pal] ? pal : "mono";
     document.documentElement.setAttribute("data-palette", pal);
@@ -1357,6 +1357,22 @@
     html.rail-wide .rcol:hover { background: var(--neu); box-shadow: var(--out-sm); }
   }
   @media (prefers-reduced-motion: reduce) { .eq b { animation: none; transform: scaleY(.7); } }
+  /* ---------- softer light mode: the classic soft-UI base (#e0e5ec family), half-strength highlights, slate ink instead of black ---------- */
+  :root[data-theme="light"] { --sh-d: rgba(143,155,179,.42); --sh-l: rgba(255,255,255,.6); }
+  :root[data-palette="mono"][data-theme="light"] { --neu: #e3e6ec; --text: #2e3240; --muted: #6c7284; --a1: #4d5263; --a2: #3b4050; --a3: #2e3240; --acc-rgb: 59,64,80; --acc2-rgb: 46,50,64; }
+  /* ---------- weather popup: line icons, pressed-in wells, clear of the expanded sidebar ---------- */
+  html.rail-wide #skyPop { left: 244px; }
+  body:not(.photo):not(.gradient) #skyPop { border: 0; }
+  #skyPop .big .well { width: 64px; height: 64px; border-radius: 50%; flex: none; display: grid; place-items: center; color: var(--text);
+    box-shadow: inset 0 3px 8px var(--sh-d), inset 0 -3px 8px var(--sh-l); }
+  #skyPop .big .well svg { width: 32px; height: 32px; }
+  #skyPop .big b { font-weight: 700; font-variant-numeric: tabular-nums; }
+  body:not(.photo):not(.gradient) #skyPop .hrs div { background: none; box-shadow: inset 0 2px 6px var(--sh-d), inset 0 -2px 6px var(--sh-l); padding: 8px 0; border-radius: 12px; }
+  #skyPop .hrs i { display: grid; place-items: center; height: 22px; margin: 4px 0; color: var(--text); }
+  #skyPop .hrs i svg { width: 18px; height: 18px; }
+  #skyPop .hrs .r { display: block; color: var(--c1); }
+  #skyPop .sun span { display: inline-flex; align-items: center; gap: 6px; }
+  #skyPop .sun svg { width: 16px; height: 16px; color: var(--text); }
 </style>
 </head>
 <body>
@@ -3820,9 +3836,9 @@ async function loadSky() {
 function renderSkyPop() {
   const s = sky; if (!s) return;
   const phaseWord = { night: "Night", dawn: "Sunrise glow", day: "Daytime", golden: "Golden hour" }[skyPhase(s)];
-  $("skyPop").innerHTML = `<div class="big"><span class="scene">${skySvg(s, "skyG2")}</span><div><b>${s.temp}°</b><span>${codeWord(s.code)} · ${phaseWord}</span><span>${esc(s.place)} · H ${s.max}° L ${s.min}°</span></div></div>
-    <div class="hrs">${s.next.map((x) => `<div>${x.hour.slice(0, 2)}h<i>${codeIcon(x.code, toMin2(x.hour) > toMin2(s.sunrise) && toMin2(x.hour) < toMin2(s.sunset))}</i>${x.temp}°${x.rain >= 30 ? `<span class="r"> ${x.rain}%</span>` : ""}</div>`).join("")}</div>
-    <div class="sun"><span>🌅 Sunrise ${s.sunrise}</span><span>🌇 Sunset ${s.sunset}</span></div>`;
+  $("skyPop").innerHTML = `<div class="big"><span class="well">${skyLine(s)}</span><div><b>${s.temp}°</b><span>${codeWord(s.code)} · ${phaseWord}</span><span>${esc(s.place)} · H ${s.max}° L ${s.min}°</span></div></div>
+    <div class="hrs">${s.next.map((x) => `<div>${x.hour.slice(0, 2)}h<i>${skyLine({ ...s, code: x.code, time: x.hour })}</i>${x.temp}°${x.rain >= 30 ? `<span class="r"> ${x.rain}%</span>` : ""}</div>`).join("")}</div>
+    <div class="sun"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18a5 5 0 0 0-10 0M3 18h18M12 2v6M9 5l3-3 3 3M4.2 10.2l1.4 1.4M18.4 11.6l1.4-1.4"/></svg>Sunrise ${s.sunrise}</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18a5 5 0 0 0-10 0M3 18h18M12 2v6M9 5l3 3 3-3M4.2 10.2l1.4 1.4M18.4 11.6l1.4-1.4"/></svg>Sunset ${s.sunset}</span></div>`;
 }
 $("railSky").onclick = (e) => {
   e.stopPropagation();
