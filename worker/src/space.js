@@ -15,12 +15,19 @@ export const SPACE_FEEDS = [
 ];
 export const SPACE_BLOCK = /space\s*tech/i; // matches the calendar block's title
 
+// feeds escape text, sometimes twice ("&amp;#8217;" for an apostrophe)
+const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+export const unescapeHtml = (s) => String(s).replace(/&amp;/g, "&")
+  .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+  .replace(/&(lt|gt|quot|apos|nbsp);/g, (_, k) => ENT[k]);
+
 export function rssItems(xml) {
   const items = [];
   for (const m of xml.slice(0, 200000).matchAll(/<item[\s>][\s\S]*?<\/item>/g)) {
     const get = (tag) => {
       const t = m[0].match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`));
-      return t ? t[1].replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : "";
+      // unescape after the CDATA/tags go, then strip the tags an escaped description turns back into
+      return t ? unescapeHtml(t[1].replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<[^>]+>/g, " ")).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : "";
     };
     const link = get("link");
     if (link) items.push({ title: get("title"), link, text: get("description").slice(0, 300), date: get("pubDate") });

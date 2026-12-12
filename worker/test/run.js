@@ -72,6 +72,7 @@ check("classroom date only", classroomDue({ dueDate: "2026-11-10" }), "2026-11-1
 // RSS parsing
 const rss = `<rss><channel><item><title><![CDATA[Starship flies]]></title><link>https://x.test/a</link><description>Big <b>news</b></description></item></channel></rss>`;
 check("rss item parsed", rssItems(rss), [{ title: "Starship flies", link: "https://x.test/a", text: "Big news", date: "" }]);
+check("rss text unescaped (single and double)", rssItems("<item><title>Relativity&amp;#8217;s rocket &amp; Kuiper</title><link>https://x.test/b</link><description>&lt;p&gt;Big &#8220;news&#8221;&lt;/p&gt;</description></item>")[0], { title: "Relativity\u2019s rocket & Kuiper", link: "https://x.test/b", text: "Big \u201cnews\u201d", date: "" });
 
 // Korean curriculum stages
 check("korean lesson 1 = Hangul", koreanStage(1).startsWith("HANGUL"), true);

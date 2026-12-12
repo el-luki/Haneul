@@ -1385,6 +1385,31 @@
   /* rolling digits: equal-width columns, so a narrow "1" doesn't leave a gap */
   .odo-row { font-variant-numeric: tabular-nums; }
   @media (max-width: 899px) { body:not(.photo):not(.gradient) .scrim > .sheet { padding-left: 22px; padding-right: 22px; } }
+  /* ---------- panels: one calm layout for every tab ---------- */
+  /* nothing of the chat peeks around an open panel */
+  @media (min-width: 900px) { body:has(.panel:not(.hidden)) :is(#chat, #composer) { visibility: hidden; } }
+  /* a real page header: back, a big title over its subtitle, actions on the right; lined up with the content */
+  body:not(.photo):not(.gradient) .panel > header { width: 100%; max-width: 920px; margin: 0 auto; box-sizing: border-box; padding: 22px 28px 6px;
+    background: none !important; box-shadow: none !important; border: 0 !important; gap: 14px; }
+  .panel > header .who .name { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+  .panel > header .who .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  body:not(.photo):not(.gradient) .panel > header .ghost { width: 40px; height: 40px; border-radius: 13px; background: var(--neu); box-shadow: var(--out-sm); color: var(--text); }
+  body:not(.photo):not(.gradient) .panel > header .ghost:active { box-shadow: var(--in); }
+  /* readable width: lines stop at ~920px instead of running across the screen */
+  .panel [id$="Body"] > * { max-width: 920px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
+  /* sections: softer lift, more air inside, steady spacing between them */
+  body:not(.photo):not(.gradient) .panel .nsec { padding: 20px 22px; border-radius: 22px; box-shadow: var(--out-sm); margin-bottom: 18px; }
+  /* section labels: the emoji sits in a small pressed-in circle, in grey, like the line icons */
+  .panel .nhead { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .panel .nhead > span:first-child { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 15px;
+    box-shadow: inset 0 2px 6px var(--sh-d), inset 0 -2px 6px var(--sh-l); filter: grayscale(1); opacity: .85; }
+  .panel .nhead b { font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+  /* contacts' initials: plain raised discs, not a rainbow */
+  body:not(.photo):not(.gradient) .ini { background: var(--neu) !important; color: var(--text) !important; box-shadow: var(--out-sm); font-weight: 700; }
+  /* full-screen menus get the same title size as the panels */
+  .scrim > .sheet [id$="Body"] h2:first-child, .scrim > .sheet [id$="Body"] > :first-child > h2:first-child { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+  /* channel tags (Email, LinkedIn…): small pressed-in grey pills instead of bright green */
+  body:not(.photo):not(.gradient) .chan { background: none !important; color: var(--muted) !important; box-shadow: inset 0 1px 4px var(--sh-d), inset 0 -1px 4px var(--sh-l); }
 </style>
 </head>
 <body>
