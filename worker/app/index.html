@@ -1373,6 +1373,18 @@
   #skyPop .hrs .r { display: block; color: var(--c1); }
   #skyPop .sun span { display: inline-flex; align-items: center; gap: 6px; }
   #skyPop .sun svg { width: 16px; height: 16px; color: var(--text); }
+  /* ---------- softer dark mode: lighter shadows, a fainter rim, off-white ink and bubbles ---------- */
+  :root[data-theme="dark"], :root:not([data-theme="light"]) { --sh-d: rgba(0,0,0,.34); --sh-l: rgba(255,255,255,.045); }
+  :root[data-palette="mono"]:not([data-theme="light"]) { --text: #e6e7ee; --muted: #9a9cab; --a1: #dfe1e8; --a2: #cfd2db; --a3: #babec9; --acc-rgb: 207,210,219; --acc2-rgb: 186,190,201; }
+  /* ---------- shadows inside scrolling columns: room on every side, smaller lift, soft edges on clipped lists ---------- */
+  :root { --out: 6px 6px 14px var(--sh-d), -6px -6px 14px var(--sh-l); }
+  body:not(.photo):not(.gradient) #todayPop { padding: 20px 20px 24px !important; gap: 12px; }
+  body:not(.photo):not(.gradient) #todayPop :is(.tcard, .fcard, .focus-card, .wfoot, .weekfoot) { box-shadow: var(--out-sm); }
+  body:not(.photo):not(.gradient) #todayPop .tcard:is(.evs, .tds) { box-shadow: inset 0 3px 8px var(--sh-d), inset 0 -3px 8px var(--sh-l); }
+  #todayPop .tcard:is(.evs, .tds) { -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); padding-bottom: 14px; }
+  /* rolling digits: equal-width columns, so a narrow "1" doesn't leave a gap */
+  .odo-row { font-variant-numeric: tabular-nums; }
+  @media (max-width: 899px) { body:not(.photo):not(.gradient) .scrim > .sheet { padding-left: 22px; padding-right: 22px; } }
 </style>
 </head>
 <body>
@@ -1729,6 +1741,7 @@ function rollDigits(el) {
   const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), texts = [];
   while (walk.nextNode()) if (/\d/.test(walk.currentNode.data)) texts.push(walk.currentNode);
   let k = 0;
+  const rolled = [];
   for (const t of texts) {
     const sr = document.createElement("span"); sr.className = "odo-sr"; sr.textContent = t.data;
     const row = document.createElement("span"); row.className = "odo-row"; row.setAttribute("aria-hidden", "true");
@@ -1739,8 +1752,11 @@ function rollDigits(el) {
       d.style.transitionDelay = `${k++ * 70}ms`; row.append(d);
     }
     t.replaceWith(sr, row);
+    rolled.push([sr, row, t.data]);
   }
   requestAnimationFrame(() => requestAnimationFrame(() => el.querySelectorAll(".odo-row .d").forEach((d) => (d.style.transform = `translateY(-${d.dataset.v * 10}%)`))));
+  // once the digits land, put the plain text back (exact spacing, selectable, no leftover columns)
+  setTimeout(() => rolled.forEach(([sr, row, text]) => { if (row.isConnected) { row.replaceWith(text); sr.remove(); } }), 1300 + k * 70);
 }
 function startRoll(host) {
   if (!host || calm()) return;

@@ -26,7 +26,7 @@ import { courseContext, markCourse } from "./course.js";
 import { satContext } from "./daily.js";
 import { markPosted, socialContext } from "./social.js";
 import { newsletterContext } from "./newsletter.js";
-import { velocityContext } from "./velocity.js";
+import { velocityContext, velocityNoteFor } from "./velocity.js";
 
 // ---------- Chat ----------
 // Haneul's voice lives here. buildSystem() is shared by the chat, her random texts,
@@ -475,6 +475,9 @@ export async function chat(env, text, { quote = "" } = {}) {
   // Questions about a TKS session ("what was this session's mindset?"): she reads his newest TKS note in Notion.
   const tksNote = await tksNoteFor(env, `${quote} ${text}`);
   if (tksNote) extras.push(tksNote);
+  // Velocity talk: she reads the "Challenges + answers" part (tasks) and the rest of the page (background)
+  const velNote = await velocityNoteFor(env, `${quote} ${text}`);
+  if (velNote) extras.push(velNote);
   const system = await buildSystem(env, lang, `Answer Alex's latest message.\n${extras.join("\n")}\n\n${ANSWER_FORMAT}`, text);
 
   // The language reminder rides along with this message only; history keeps Alex's words as written.

@@ -614,6 +614,23 @@ for (const f of readdirSync(wfDir).filter((x) => x.endsWith(".yml"))) {
   for (const [a, b, want] of pairs) check(`velocity same task: "${b}"`, sameTask(a, b), want);
 }
 
+// Velocity: only the "Challenges + answers" part counts as challenges; his notes around it don't (Dec 12 mix-up)
+{
+  const { challengeSection, CHALLENGES_RE, ASKS_VELOCITY } = await import("../src/velocity.js");
+  const h = (type, text, extra = {}) => ({ type, [type]: { rich_text: [{ plain_text: text }], ...extra } });
+  const page = [h("heading_2", "My notes"), h("paragraph", "felt tired this week"), h("heading_2", "Challenges + answers"),
+    h("heading_3", "Week 8"), h("bulleted_list_item", "Run a 20-minute squad sync by Friday"), h("heading_2", "Ideas"), h("paragraph", "review Notion")];
+  const sec = challengeSection(page);
+  check("velocity: challenges section found under its heading", !!sec?.blocks, true);
+  check("velocity: section keeps its own sub-headings and tasks", sec.blocks.map((b) => b[b.type].rich_text[0].plain_text).join("|"), "Week 8|Run a 20-minute squad sync by Friday");
+  check("velocity: section stops at the next same-level heading (notes stay out)", sec.blocks.some((b) => /review Notion/.test(b[b.type].rich_text[0].plain_text)), false);
+  check("velocity: a toggle called Challenges & answers counts", !!challengeSection([h("toggle", "Challenges & answers")])?.toggle, true);
+  check("velocity: no such part = null (old layout falls back)", challengeSection([h("heading_2", "My notes")]), null);
+  for (const t of ["Challenges + answers", "challenge and answers", "Challenges y respuestas"]) check(`velocity: "${t}" is the challenges part`, CHALLENGES_RE.test(t), true);
+  check("velocity: a note title isn't", CHALLENGES_RE.test("Challenge notes"), false);
+  check("velocity: Spanish chat about it pulls the page", ASKS_VELOCITY.test("agrega los to dos de velocity"), true);
+}
+
 // No hidden control characters in the code (a shell patch once turned \\b into a backspace, so the
 // lyrics check never matched)
 {
