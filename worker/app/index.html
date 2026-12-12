@@ -2286,8 +2286,10 @@ new MutationObserver(() => gradient.wanted && renderGradient()).observe(document
 matchMedia("(prefers-reduced-motion: reduce)").addEventListener?.("change", renderGradient);
 window.haneulGradient = { set(t) { Object.assign(gradient.tweaks, t); renderGradient(); return gradientProps(); }, reset() { gradient.tweaks = {}; renderGradient(); }, props: gradientProps };
 
-// neumorphism shows on the plain background, so the redesign switches everyone to it once; a photo can still be picked again
-if (!store.get("haneul_neu")) { store.set("haneul_neu", "1"); store.set("haneul_bg", "none"); }
+// neumorphism shows on the plain background, so the redesign switches this device and the account to it once
+// (the account copy would otherwise switch it back on load); a photo can still be picked again
+let neuSwitch = !store.get("haneul_neu2");
+if (neuSwitch) { store.set("haneul_neu2", "1"); store.set("haneul_bg", "none"); }
 let bgChoice = store.get("haneul_bg") || "none";
 let bgUrl = "";
 async function applyBg(choice, bust) {
@@ -2340,7 +2342,8 @@ let notionOn = true;
 let vapid = "";
 function applySettings(r) {
   voice = r.voice || voice; voices = r.voices || voices; mode = r.mode || mode; vapid = r.vapid || vapid;
-  if (r.bg && r.bg !== bgChoice) applyBg(r.bg); // picked on the other device
+  if (neuSwitch) { neuSwitch = false; if (r.bg && r.bg !== "none") api("bg", { bg: "none" }).catch(() => {}); }
+  else if (r.bg && r.bg !== bgChoice) applyBg(r.bg); // picked on the other device
   notionOn = r.notion !== false;
 }
 function renderMode() {

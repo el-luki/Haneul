@@ -343,7 +343,7 @@ async function setupSteps(env) {
 
 async function settings(env) {
   return {
-    bg: (await env.DB.get("app_bg")) || "night",
+    bg: (await env.DB.get("app_bg")) || "none",
     voice: await currentVoice(env),
     voices: VOICES,
     mode: await appMode(env),
