@@ -1162,19 +1162,10 @@
   .typing i { animation-name: hop; } @keyframes hop { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-6px); opacity: 1; } 45% { transform: translateY(1px); } }
   /* message spacing: the raised bubbles need room for their shadows */
   .msg { margin-top: 16px; } .msg + .msg.same { margin-top: 10px; } .buttons { margin-top: 12px; }
-  /* colored icons: every icon takes one color from this set (lighter in dark mode, deeper in light mode) */
-  /* three colors carry the whole design: blue (c1), coral (c2), mint (c3) — icons, bars, dials, switches, status */
+  /* three colors carry the data: blue (c1), coral (c2), mint (c3) — bars, dials, switches, status; icons stay plain */
   :root { --c1: #6ea8ff; --c2: #ff8a65; --c3: #5fd3a5; }
   :root[data-theme="light"] { --c1: #2f6fe4; --c2: #e8613c; --c3: #1f9d6f; }
   :root, :root[data-theme="light"] { --good: var(--c3); --ok: var(--c3); --warn: var(--c2); --warn-2: var(--c2); --bad: var(--c2); --info: var(--c1); }
-  #railChat, #railPing, #railFocus, #railTks, .acts2 [data-act="focus"], .acts2 [data-act="tkslife"], .fcard .fhead { --ico: var(--c1); }
-  #railWeek, #railPhy, #railPhoto, .acts2 [data-act="week"], .acts2 [data-act="physics"], .acts2 [data-act="photo"], .acts2 [data-act="call"] { --ico: var(--c3); }
-  #railDaily, #railBib, #railOut, .acts2 [data-act="daily"], .acts2 [data-act="biblia"], .acts2 [data-act="outreach"], .acts2 [data-act="wake"], .tcard .wk2 { --ico: var(--c2); }
-  #railNotion, .acts2 [data-act="notion"] { --ico: var(--text); } #railSettings, .acts2 [data-act="settings"] { --ico: var(--muted); }
-  #rail .ri, #rail .ri.on, #rail .ri:hover { color: var(--ico, var(--muted)); }
-  .acts2 .ic, .acts2 button.on .ic, .tcard .wk2 .wico, .fcard .fhead .wico { color: var(--ico, var(--acc)); }
-  .nsec:nth-of-type(3n+1) { --ico: var(--c1); } .nsec:nth-of-type(3n+2) { --ico: var(--c2); } .nsec:nth-of-type(3n) { --ico: var(--c3); }
-  .nhead > span:first-child { color: var(--ico); }
   .crow.done.just .ck, .react.pop { animation: pop .5s var(--ease-out); }
   .empty img, .login img { animation: rise .8s var(--ease-out) both, float 4s ease-in-out .8s infinite; } @keyframes float { 50% { transform: translateY(-6px); } }
   .chips button { animation: rise .55s var(--ease-out) both; } .chips button:nth-child(2) { animation-delay: .06s; } .chips button:nth-child(3) { animation-delay: .12s; } .chips button:nth-child(n+4) { animation-delay: .18s; }
@@ -1227,6 +1218,49 @@
   @keyframes sweep { from { transform: rotate(135deg); } }
   @keyframes tkon { from { stroke: color-mix(in srgb, var(--text) 16%, transparent); } }
   @media (prefers-reduced-motion: reduce) { #rail .rmark, .switch::before { transition: none !important; } }
+  /* ---------- Today column: cards rise in, the calendar and to-dos sit pressed in ---------- */
+  #todayPop.opening > * { animation: rise .55s var(--ease-out) both; }
+  #todayPop.opening > :nth-child(2) { animation-delay: .05s; } #todayPop.opening > :nth-child(3) { animation-delay: .09s; } #todayPop.opening > :nth-child(4) { animation-delay: .12s; }
+  #todayPop.opening > :nth-child(5) { animation-delay: .15s; } #todayPop.opening > :nth-child(6) { animation-delay: .17s; } #todayPop.opening > :nth-child(n+7) { animation-delay: .19s; }
+  body:not(.photo):not(.gradient) #todayPop .tcard:is(.evs, .tds) { box-shadow: var(--in), inset 0 -16px 14px -14px var(--sh-d); }
+  /* ---------- icons stay plain: gray, and full ink when open ---------- */
+  #rail .ri { color: var(--muted); } #rail .ri.on, #rail .ri:hover { color: var(--text); }
+  .acts2 .ic, .acts2 button.on .ic, .tcard .wk2 .wico, .fcard .fhead .wico, .nhead > span:first-child { color: var(--acc); }
+  /* ---------- every menu and sheet opens full screen, in the same place as a tab ---------- */
+  :root { --left: 92px; }
+  #profile .sheet, .scrim:not(#profile) > .sheet { position: fixed; inset: 0; width: auto; max-width: none; height: auto; max-height: none; border-radius: 0; border: 0;
+    padding: calc(64px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom)); animation: slide .4s var(--bounce); overflow-y: auto; }
+  #profile .sheet > *, .scrim:not(#profile) > .sheet > * { max-width: 720px; margin-left: auto; margin-right: auto; }
+  #profile.closing .sheet { animation: fadeout .2s forwards; }
+  .sheet-x { position: fixed; top: calc(14px + env(safe-area-inset-top)); right: 14px; z-index: 2; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+    color: var(--text); background: var(--neu); box-shadow: var(--out-sm); transition: transform .35s var(--spring), box-shadow .2s; }
+  .sheet-x svg { width: 18px; height: 18px; } .sheet-x:active { transform: scale(.92); box-shadow: var(--in); }
+  @media (hover: hover) { .sheet-x:hover { transform: rotate(90deg); } }
+  @media (min-width: 900px) {
+    #profile .sheet, .scrim:not(#profile) > .sheet { top: 12px; right: 12px; bottom: 12px; left: var(--left); border-radius: 24px; }
+    .panel { left: var(--left); }
+    .sheet-x { top: 26px; right: 26px; }
+  }
+  /* ---------- expandable sidebar with a slow, faint gradient ---------- */
+  @media (min-width: 900px) {
+    html.rail-wide { --left: 244px; }
+    #rail { transition: width .35s var(--ease-out); isolation: isolate; }
+    #top, #chat, #composer { transition: margin-left .35s var(--ease-out); }
+    html.rail-wide #top, html.rail-wide #chat, html.rail-wide #composer { margin-left: 244px; }
+    html.rail-wide #rail { width: 220px; align-items: stretch; padding-left: 12px; padding-right: 12px; }
+    html.rail-wide #rail .ri { width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 0 11px; }
+    html.rail-wide #rail .ri svg { flex: none; }
+    html.rail-wide #rail .ri[data-tip]::after, html.rail-wide #rail .ri[data-tip]:hover::after { content: attr(data-tip); position: static; transform: none; padding: 0;
+      background: none; border: 0; box-shadow: none; color: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; }
+    #rail .rmark { transition: transform .5s cubic-bezier(.34,1.35,.5,1), width .35s var(--ease-out); }
+    html.rail-wide #rail .rmark { width: calc(100% - 24px); }
+    #railWide svg { transition: transform .35s var(--ease-out); } html.rail-wide #railWide svg { transform: rotate(180deg); }
+    #rail::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: .75; transition: opacity .35s;
+      background: linear-gradient(165deg, color-mix(in srgb, var(--c1) 11%, transparent), color-mix(in srgb, var(--c3) 8%, transparent) 50%, color-mix(in srgb, var(--c2) 10%, transparent));
+      background-size: 100% 300%; animation: railflow 18s ease-in-out infinite alternate; }
+    html.rail-wide #rail::before { opacity: 1; }
+  }
+  @keyframes railflow { to { background-position: 0 100%; } }
 </style>
 </head>
 <body>
@@ -1253,6 +1287,7 @@
   <button type="button" class="ri" id="railNotion" data-tip="Notion" aria-label="Notion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8.5 16V8l7 8V8" stroke-linecap="round"/></svg></button>
   <button type="button" class="ri" id="railPhoto" data-tip="Send a photo or video" aria-label="Send a photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M20 15.5l-4.5-4.5L7 19"/></svg></button>
   <div class="spacer"></div>
+  <button type="button" class="ri" id="railWide" data-tip="Expand" aria-label="Expand sidebar" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 7l5 5-5 5"/><path d="M5 5v14"/></svg></button>
   <button type="button" class="ri" id="railSettings" data-tip="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
 </nav>
 <div id="todayPop" class="hidden" role="dialog" aria-label="Today"></div>
@@ -1569,7 +1604,7 @@ function gauge(pct) {
   }
   return `<svg class="gauge" viewBox="0 0 96 96" aria-hidden="true">${t.join("")}<circle class="knob" cx="48" cy="48" r="13"/><g class="needle" style="--a:${135 + 2.7 * Math.max(0, Math.min(100, pct))}deg"><line x1="48" y1="48" x2="76" y2="48"/></g><circle class="pin" cx="48" cy="48" r="4"/></svg>`;
 }
-const ROLL = ".ohero .big b, .stats b, .wtiles b, .stages button b, .setup .cnt, .st-strip b";
+const ROLL = ".ohero .big b, .stats b, .wtiles b, .stages button b, .setup .cnt, .st-strip b, #todayPop .tm, #todayPop .tcard > [data-out]:first-child .tt";
 function rollDigits(el) {
   if (el.dataset.rolled) return;
   el.dataset.rolled = "1";
@@ -1617,6 +1652,23 @@ function moveRailMark() {
   m._k = k; m.style.transform = `translate(${x}px, ${y}px)`;
 }
 addEventListener("resize", () => { const m = document.querySelector("#rail .rmark"); if (m) m._k = ""; moveRailMark(); });
+// full-screen sheets have no backdrop left to tap: each gets a close button that "taps the backdrop" for it, so every sheet keeps its own close logic
+const X_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+function ensureClose(scrim) {
+  const sheet = scrim.querySelector(":scope > .sheet");
+  if (!sheet || sheet.querySelector(":scope > .sheet-x")) return;
+  const b = document.createElement("button"); b.type = "button"; b.className = "sheet-x"; b.setAttribute("aria-label", "Close"); b.innerHTML = X_ICON;
+  b.onclick = () => scrim.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  sheet.prepend(b);
+}
+document.querySelectorAll(".scrim").forEach(ensureClose);
+new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) (n.matches(".scrim") ? [n] : n.querySelectorAll(".scrim")).forEach(ensureClose); })
+  .observe(document.body, { childList: true, subtree: true });
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  const open = [...document.querySelectorAll(".scrim:not(.hidden)")].pop();
+  if (open) open.querySelector(":scope > .sheet > .sheet-x")?.click();
+});
 // replay the staggered entrance of a panel's sections
 function enterAnim(panel) {
   if (!panel || calm()) return;
@@ -3671,6 +3723,14 @@ $("railOut").onclick = () => $("outreachBtn").click();
 $("railNotion").onclick = () => $("notionBtn").click();
 $("railPhoto").onclick = () => $("fileInput").click();
 $("railSettings").onclick = () => $("settingsBtn").click();
+// the sidebar can expand to show labels (remembered on this device)
+function railWide(on) {
+  document.documentElement.classList.toggle("rail-wide", on);
+  store.set("haneul_rail_wide", on ? "1" : "");
+  const b = $("railWide"); b.setAttribute("aria-expanded", String(on)); b.dataset.tip = on ? "Collapse" : "Expand"; b.setAttribute("aria-label", on ? "Collapse sidebar" : "Expand sidebar");
+}
+railWide(store.get("haneul_rail_wide") === "1");
+$("railWide").onclick = () => railWide(!document.documentElement.classList.contains("rail-wide"));
 // the rail shows which screen is open
 new MutationObserver(() => {
   const rails = { outreach: "railOut", notion: "railNotion", tkslife: "railTks", physics: "railPhy", biblia: "railBib", daily: "railDaily" };
@@ -4000,12 +4060,13 @@ function renderToday() {
   R.querySelectorAll("[data-posts]").forEach((b) => (b.onclick = () => { R.classList.add("hidden"); outView = "posts"; $("outreachBtn").click(); }));
   R.querySelectorAll("[data-week]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); R.classList.contains("hidden") || docked() || R.classList.add("hidden"); openWeek(); }));
   wireFocus(R, loadToday);
+  if (!R._rolled) { R._rolled = true; startRoll(R); } // animate on first show, not on the 5-minute refresh
 }
 $("todayBtn").onclick = async (e) => {
   e.stopPropagation();
   const pop = $("todayPop");
   if (!pop.classList.contains("hidden")) return pop.classList.add("hidden");
-  pop.classList.remove("hidden");
+  pop.classList.remove("hidden"); pop._rolled = false;
   if (!todayData) { pop.innerHTML = '<div class="skel"></div><div class="skel short"></div>'; await loadToday(); }
   renderToday();
 };
