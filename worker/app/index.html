@@ -1328,6 +1328,35 @@
   /* the sidebar selection: an even well (top shade, bottom light, same on both sides) so it reads centered; collapsed, it centers on the 44px icons */
   body:not(.photo):not(.gradient) #rail .rmark { box-shadow: inset 0 3px 8px var(--sh-d), inset 0 -3px 8px var(--sh-l), inset 0 0 0 1px rgba(127,127,127,.06); }
   @media (min-width: 900px) { html:not(.rail-wide) #rail .rmark { left: calc(50% - 22px); } }
+  /* ---------- sidebar top: line-icon weather row, quiet now-playing, plain collapse ---------- */
+  @media (min-width: 900px) {
+    #rail .rhead { margin-bottom: 12px; }
+    #railSky { margin: 0 0 12px; gap: 2px; }
+    #railSky .scene { width: 44px; height: 30px; border-radius: 0; box-shadow: none; overflow: visible; display: grid; place-items: center; color: var(--text); background: none; }
+    #railSky .scene svg { width: 24px; height: 24px; }
+    #railSky:hover .scene { transform: none; }
+    #railSky .word { display: none; }
+    html.rail-wide #railSky { display: flex; align-items: center; gap: 10px; width: 100%; height: 44px; padding: 0 12px; border-radius: 14px; box-sizing: border-box;
+      box-shadow: inset 0 3px 8px var(--sh-d), inset 0 -3px 8px var(--sh-l); transition: transform .15s var(--ease-out); }
+    html.rail-wide #railSky .scene { width: 22px; height: 22px; } html.rail-wide #railSky .scene svg { width: 22px; height: 22px; }
+    html.rail-wide #railSky .tmp { font-size: 14px; }
+    html.rail-wide #railSky .word { display: block; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    html.rail-wide #railSky .word::before { content: "· "; }
+    html.rail-wide #railSky:active { transform: scale(.98); }
+    /* now playing: three small bars instead of an emoji, the title in plain gray */
+    .rsub { display: flex !important; align-items: center; gap: 6px; min-width: 0; }
+    .rsub #railSub { flex: 1; min-width: 0; }
+    .rname span.np { color: var(--muted); }
+    .eq { display: none; flex: none; align-items: flex-end; gap: 2px; height: 10px; }
+    .rsub:has(.np) .eq { display: inline-flex; }
+    .eq b { width: 2px; height: 100%; border-radius: 1px; background: var(--c3); transform-origin: bottom; animation: eqb 1s ease-in-out infinite alternate; }
+    .eq b:nth-child(2) { animation-delay: -.4s; } .eq b:nth-child(3) { animation-delay: -.7s; }
+    @keyframes eqb { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+    /* collapse: a plain icon that lifts into a tile only when hovered or pressed */
+    html.rail-wide .rcol { background: none; box-shadow: none; }
+    html.rail-wide .rcol:hover { background: var(--neu); box-shadow: var(--out-sm); }
+  }
+  @media (prefers-reduced-motion: reduce) { .eq b { animation: none; transform: scaleY(.7); } }
 </style>
 </head>
 <body>
@@ -1346,10 +1375,10 @@
   <i class="rmark" aria-hidden="true"></i>
   <div class="rhead" id="railHead">
     <button type="button" class="rlogo" id="railLogo" aria-label="Expand sidebar" aria-expanded="false"><span class="hlogo" aria-hidden="true"><i>하</i></span><svg class="rx" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 7l5 5-5 5"/><path d="M5 5v14"/></svg></button>
-    <div class="rname"><b>Haneul</b><span id="railSub">online</span></div>
+    <div class="rname"><b>Haneul</b><span class="rsub"><i class="eq" aria-hidden="true"><b></b><b></b><b></b></i><span id="railSub">online</span></span></div>
     <button type="button" class="rcol" id="railWide" aria-label="Collapse sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 7l-5 5 5 5"/><path d="M19 5v14"/></svg></button>
   </div>
-  <button type="button" id="railSky" aria-label="The sky over Lima now"><span class="scene" id="skyScene"></span><span class="tmp" id="skyTemp"></span></button>
+  <button type="button" id="railSky" aria-label="The sky over Lima now"><span class="scene" id="skyScene"></span><span class="tmp" id="skyTemp"></span><span class="word" id="skyWord"></span></button>
   <button type="button" class="ri on" id="railChat" data-tip="Chat" aria-label="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></button>
   <button type="button" class="ri" id="railCall" data-tip="Call Haneul" aria-label="Call Haneul"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2z"/></svg></button>
   <button type="button" class="ri" id="railToday" data-tip="Today" aria-label="Today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4M8 13h3M8 16.5h6"/></svg></button>
@@ -3765,10 +3794,25 @@ function skySvg(s, id) {
 }
 const codeIcon = (c, day) => c === 0 ? (day ? "☀️" : "🌙") : c <= 2 ? (day ? "🌤️" : "☁️") : c === 3 ? "☁️" : c <= 48 ? "🌫️" : c <= 67 || (c >= 80 && c <= 82) ? "🌧️" : c <= 77 ? "🌨️" : "⛈️";
 const codeWord = (c) => c === 0 ? "Clear" : c <= 2 ? "Partly cloudy" : c === 3 ? "Cloudy" : c <= 48 ? "Foggy" : c <= 57 ? "Drizzle" : c <= 67 ? "Rain" : c <= 77 ? "Snow" : c <= 82 ? "Showers" : "Thunderstorm";
+// the sidebar's weather: a line icon in the same stroke as the menu icons
+function skyLine(s) {
+  const c = s.code, night = skyPhase(s) === "night";
+  const cloud = '<path d="M7 18h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 11a3.5 3.5 0 0 0 0 7z"/>';
+  const up = (inner) => `<g transform="translate(0 -3)">${inner}</g>`;
+  const p = c === 0 ? (night ? '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'
+      : '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>')
+    : c <= 2 ? (night ? '<path d="M14 3.5a5 5 0 0 0 5.5 6.6A5 5 0 0 1 14 3.5z"/>' : '<circle cx="15.5" cy="8" r="3"/><path d="M15.5 2.5v1M20.5 8h1M19.2 4.3l.7-.7"/>') + '<path d="M6 20h9a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 6 13.5a3.25 3.25 0 0 0 0 6.5z"/>'
+    : c === 3 ? cloud
+    : c <= 48 ? '<path d="M4 9h16M3 13h18M5 17h14"/>'
+    : c <= 67 || (c >= 80 && c <= 82) ? up(cloud) + '<path d="M9 18.5l-1 2.5M13 18.5l-1 2.5M17 18.5l-1 2.5"/>'
+    : c <= 77 ? up(cloud) + '<path d="M9 20h.01M13 21h.01M17 20h.01"/>'
+    : up(cloud) + '<path d="M13 16l-2.5 3.5h3L11 23"/>';
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+}
 async function loadSky() {
   if (!token || !wide()) return;
   try { const s = await api("sky"); if (s.error) return; sky = s; } catch { return; }
-  $("skyScene").innerHTML = skySvg(sky, "skyG1");
+  $("skyScene").innerHTML = skyLine(sky); $("skyWord").textContent = codeWord(sky.code);
   $("skyTemp").textContent = `${sky.temp}°`;
   $("railSky").title = `${sky.place}: ${codeWord(sky.code)}, ${sky.temp}°C`;
   if (!$("skyPop").classList.contains("hidden")) renderSkyPop();
@@ -3830,7 +3874,7 @@ $("railWide").onclick = () => railWide(false);
 $("railCall").onclick = () => $("callBtn").click();
 $("railToday").onclick = (e) => { e.stopPropagation(); $("todayBtn").click(); };
 // the sidebar shows the same status line as the phone's top bar (online, typing…, now playing)
-const syncRailSub = () => { $("railSub").textContent = $("sub").textContent; $("railSub").classList.toggle("np", $("sub").classList.contains("np")); };
+const syncRailSub = () => { $("railSub").textContent = $("sub").textContent.replace(/^🎵\s*/, ""); $("railSub").classList.toggle("np", $("sub").classList.contains("np")); };
 new MutationObserver(syncRailSub).observe($("sub"), { childList: true, characterData: true, subtree: true, attributes: true });
 syncRailSub();
 $("railSub").onclick = (e) => $("sub").onclick?.(e);
