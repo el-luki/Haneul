@@ -1410,6 +1410,27 @@
   .scrim > .sheet [id$="Body"] h2:first-child, .scrim > .sheet [id$="Body"] > :first-child > h2:first-child { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
   /* channel tags (Email, LinkedIn…): small pressed-in grey pills instead of bright green */
   body:not(.photo):not(.gradient) .chan { background: none !important; color: var(--muted) !important; box-shadow: inset 0 1px 4px var(--sh-d), inset 0 -1px 4px var(--sh-l); }
+  /* ---------- defined edges: a 1px bevel (lit top-left, shaded bottom-right) and tighter shadows on every raised card ---------- */
+  :root { --edge-hi: rgba(255,255,255,.06); --edge-lo: rgba(0,0,0,.28);
+    --out: 5px 5px 12px var(--sh-d), -5px -5px 12px var(--sh-l), inset 1px 1px 0 var(--edge-hi), inset -1px -1px 0 var(--edge-lo);
+    --out-sm: 3px 3px 7px var(--sh-d), -3px -3px 7px var(--sh-l), inset 1px 1px 0 var(--edge-hi), inset -1px -1px 0 var(--edge-lo);
+    --out-lg: 10px 10px 24px var(--sh-d), -10px -10px 24px var(--sh-l), inset 1px 1px 0 var(--edge-hi), inset -1px -1px 0 var(--edge-lo); }
+  :root[data-theme="light"] { --edge-hi: rgba(255,255,255,.85); --edge-lo: rgba(143,155,179,.22); }
+  /* ---------- phones: less padding stacked inside padding, so content gets the width ---------- */
+  @media (max-width: 899px) {
+    .panel [id$="Body"] { padding: 14px 14px 28px !important; }
+    body:not(.photo):not(.gradient) .panel > header { padding: 14px 16px 4px; }
+    .panel > header .who .name { font-size: 20px; }
+    body:not(.photo):not(.gradient) .panel .nsec { padding: 16px; border-radius: 20px; margin-bottom: 14px; }
+    .panel .nhead { gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+    .panel .nhead > span:first-child { width: 30px; height: 30px; font-size: 13px; }
+    /* hero cards (gauge + numbers): a smaller dial, pills wrap under the number */
+    .ohero { gap: 12px !important; }
+    .ohero .gauge, .ohero svg.gauge { width: 76px !important; height: 76px !important; flex: none; }
+    #chat { padding-left: 16px; padding-right: 16px; }
+  }
+  /* the quick asks above the chat cover the scroll all the way to the top, and their background runs solid behind the chips */
+  @media (min-width: 900px) { body:has(#rail:not(.hidden)) .quick { top: -18px; padding-top: 18px; background: linear-gradient(var(--bg) calc(100% - 12px), transparent); } }
 </style>
 </head>
 <body>
