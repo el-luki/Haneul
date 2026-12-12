@@ -1,4 +1,4 @@
-import { BADGE_96, ICON_192, ICON_512, ICON_MASKABLE } from "../app/icons.js";
+import { BADGE_96, ICON_192, ICON_512, ICON_MASKABLE, ICON_APPLE } from "../app/icons.js";
 import { skyNow } from "./weather.js";
 import { saveFound } from "./agenda.js";
 import { buildSystem } from "./chat.js";
@@ -61,14 +61,14 @@ const MANIFEST = {
   background_color: "#e3e9f0",
   theme_color: "#e3e9f0",
   icons: [
-    { src: "/app/icon-192.png?v=4", sizes: "192x192", type: "image/png", purpose: "any" },
-    { src: "/app/icon-512.png?v=4", sizes: "512x512", type: "image/png", purpose: "any" },
-    { src: "/app/icon-maskable.png?v=4", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    { src: "/app/icon-192.png?v=5", sizes: "192x192", type: "image/png", purpose: "any" },
+    { src: "/app/icon-512.png?v=5", sizes: "512x512", type: "image/png", purpose: "any" },
+    { src: "/app/icon-maskable.png?v=5", sizes: "512x512", type: "image/png", purpose: "maskable" },
   ],
   // long-press the app icon (or "Hey Google, open Haneul") → straight to a call / hands-free
   shortcuts: [
-    { name: "Call Haneul", short_name: "Call", url: "/app#call", icons: [{ src: "/app/icon-192.png?v=4", sizes: "192x192", type: "image/png" }] },
-    { name: "Hey Haneul (hands-free)", short_name: "Hands-free", url: "/app#handsfree", icons: [{ src: "/app/icon-192.png?v=4", sizes: "192x192", type: "image/png" }] },
+    { name: "Call Haneul", short_name: "Call", url: "/app#call", icons: [{ src: "/app/icon-192.png?v=5", sizes: "192x192", type: "image/png" }] },
+    { name: "Hey Haneul (hands-free)", short_name: "Hands-free", url: "/app#handsfree", icons: [{ src: "/app/icon-192.png?v=5", sizes: "192x192", type: "image/png" }] },
   ],
 };
 
@@ -108,13 +108,13 @@ self.addEventListener("push", (e) => e.waitUntil((async () => {
     // she's calling: a loud, sticky notification (the app shows the incoming call screen)
     wins.forEach((w) => w.postMessage("ring"));
     if (open) return;
-    return self.registration.showNotification("📞 Haneul is calling…", { body: ringing.reason || "tap to answer", icon: "/app/icon-192.png?v=4", badge: "/app/badge.png?v=4",
+    return self.registration.showNotification("📞 Haneul is calling…", { body: ringing.reason || "tap to answer", icon: "/app/icon-192.png?v=5", badge: "/app/badge.png?v=5",
       tag: "haneul-call", renotify: true, requireInteraction: true, vibrate: [600, 300, 600, 300, 600, 300, 600],
       actions: [{ action: "answer", title: "Answer" }, { action: "decline", title: "Decline" }], data: { url: "/app#incoming", ring: ringing.id } });
   }
   if (open) return; // app is open: no notification needed
   await unread(1);
-  await self.registration.showNotification("Haneul", { body, icon: "/app/icon-192.png?v=4", badge: "/app/badge.png?v=4", tag: "haneul", renotify: true, data: { url: "/app" } });
+  await self.registration.showNotification("Haneul", { body, icon: "/app/icon-192.png?v=5", badge: "/app/badge.png?v=5", tag: "haneul", renotify: true, data: { url: "/app" } });
 })()));
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
@@ -156,6 +156,7 @@ export async function appRoutes(request, env, url) {
     if (p === "/app/icon-192.png") return png(ICON_192);
     if (p === "/app/icon-512.png") return png(ICON_512);
     if (p === "/app/icon-maskable.png") return png(ICON_MASKABLE);
+    if (p === "/app/apple-icon.png") return png(ICON_APPLE);
     if (p === "/app/badge.png") return png(BADGE_96);
     // The NASA background photos, served from Haneul's own address: images-assets.nasa.gov sends no CORS header,
     // so WebGL (the PC liquid glass) can't sample them directly. Only the three backgrounds, cached a week.
