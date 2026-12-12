@@ -1091,6 +1091,72 @@
     :root body #todayPop, :root body.photo #todayPop, :root[data-theme="light"] body.photo #todayPop { width: 368px; }
     body:has(#rail:not(.hidden)) :is(#top, #chat, #composer) { margin-right: 392px; }
   }
+
+  /* ---------- neumorphism (plain background only; photo and gradient backgrounds keep the glass look) ----------
+     Every surface is the page color, lifted with a light and a dark shadow; inputs and tracks are pressed in.
+     Buttons lift on hover, press in when tapped, and things arrive with a small bounce. */
+  :root { --bounce: cubic-bezier(.34,1.56,.64,1); --spring: cubic-bezier(.34,1.8,.5,1);
+    --neu: color-mix(in srgb, var(--paneld2), #fff 5%); --sh-d: rgba(0,0,0,.55); --sh-l: rgba(255,255,255,.07); }
+  :root[data-theme="light"] { --neu: color-mix(in srgb, var(--paper), #8a87a0 14%); --sh-d: rgba(var(--ink-rgb),.2); --sh-l: rgba(255,255,255,.95); }
+  :root { --out: 7px 7px 16px var(--sh-d), -7px -7px 16px var(--sh-l); --out-sm: 3px 3px 8px var(--sh-d), -3px -3px 8px var(--sh-l);
+    --out-lg: 12px 12px 30px var(--sh-d), -12px -12px 30px var(--sh-l); --in: inset 4px 4px 9px var(--sh-d), inset -4px -4px 9px var(--sh-l); }
+  body:not(.photo):not(.gradient) { --bg: var(--neu); --panel: var(--neu); --panel-2: var(--neu); --glass: var(--neu); --glass-bg: var(--neu); --glass-strong: var(--neu);
+    --glass-page: var(--neu); --card-glass: var(--neu); --sel-fill: var(--neu); background: var(--neu); }
+  canvas.lgpane { display: none !important; }
+  /* raised surfaces */
+  body:not(.photo):not(.gradient) :is(header, #rail, .panel, .sheet, #todayPop, #skyPop, .picker, .msg .react, .toast, #toBottom, .dayfloat span, .st-card,
+    .her, .typing, .note, .day, .nsec, .tcard, .setup, .ohero, .wchart, .wtiles div, .stats div, .st-strip div, .prof .status, .reply-bar, .skel, .bday, .voice,
+    .acts2 button, .chips button, .buttons button, .pill-btn, .small-btn, .ghostbtn, #todayBtn, .stages button, .sendwhen button, .fitpick button, .fchips button,
+    .fmins button, .linkrow a, .satopt, .fcard .stop, .attach, .mic, .ghost, .voice .play, .rec .x, .reply-bar button, .acts2 .ic, .nhead > span:first-child, .tcard .wk2 .wico, .fcard .fhead .wico) {
+    background-color: var(--neu); border-color: transparent; box-shadow: var(--out-sm); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  body:not(.photo):not(.gradient) :is(.panel, .sheet, #todayPop, #skyPop, .st-card, .nsec, .tcard, .setup, .ohero, .wchart, #rail, #top) { box-shadow: var(--out); }
+  body:not(.photo):not(.gradient) :is(.sheet, #todayPop, #skyPop, .picker) { box-shadow: var(--out-lg); }
+  body:not(.photo):not(.gradient) .ohero { background-image: none; }
+  body:not(.photo):not(.gradient) header { border-bottom-color: transparent; }
+  body:not(.photo):not(.gradient) .panel header { box-shadow: none; }
+  /* icon tiles inside raised cards press in, like the reference's icon wells */
+  body:not(.photo):not(.gradient) :is(.acts2 .ic, .nhead > span:first-child, .tcard .wk2 .wico, .fcard .fhead .wico) { box-shadow: var(--in); }
+  #profile .acts2 button { box-shadow: none !important; }
+  /* gradient things keep their color and get lifted too */
+  body:not(.photo):not(.gradient) :is(.me, .action, .call-btn, .primary, .cbtn, .vplay, .small-btn.sel, .fchips button.sel, .fitpick button.sel) { box-shadow: var(--out-sm); }
+  /* pressed-in: inputs, tracks, the message box, selected chips */
+  body:not(.photo):not(.gradient) :is(.composer .inner, .seg, .otabs, .code, .osearch, .form input, .form select, .form textarea, .pcard textarea, .ohero .bar, .fcard .fbar,
+    .rec, .stages button.sel, .sendwhen button.sel, #rail .ri.on, .bgs .th2, .satopt:disabled) {
+    background-color: var(--neu); border-color: transparent; box-shadow: var(--in); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  body:not(.photo):not(.gradient) .composer .inner:focus-within, body:not(.photo):not(.gradient) :is(.code, .osearch, .form input, .form textarea):focus {
+    box-shadow: var(--in), 0 0 0 2px rgba(var(--acc-rgb),.35); }
+  body:not(.photo):not(.gradient) :is(.otabs, .seg) > .tpill { background: var(--neu); box-shadow: var(--out-sm); }
+  body:not(.photo):not(.gradient) :is(.otabs, .seg) button.sel { background: var(--neu); box-shadow: var(--out-sm); }
+  body:not(.photo):not(.gradient) .swatches button i { box-shadow: var(--out-sm); }
+  body:not(.photo):not(.gradient) .satopt.right { box-shadow: var(--in), 0 0 0 2px #4cc38a; } body:not(.photo):not(.gradient) .satopt.wrong { box-shadow: var(--in), 0 0 0 2px #e5636b; }
+  body:not(.photo):not(.gradient) .bday.today { box-shadow: var(--out-sm), 0 0 0 2px rgba(var(--acc-rgb),.5); }
+  /* list rows inside raised cards stay flat; the card carries the depth */
+  body:not(.photo):not(.gradient) :is(.nrow, .ocard, .tcard button.row2, button.crow, .upd, .setup .st):hover { background: rgba(var(--acc-rgb),.06); }
+  /* motion: raised buttons lift on hover and press in on tap, with a spring */
+  :is(.acts2 button, .chips button, .buttons button, .pill-btn, .small-btn, .ghostbtn, #todayBtn, .stages button, .sendwhen button, .fitpick button, .fchips button,
+    .fmins button, .linkrow a, .satopt, .fcard .stop, .attach, .mic, .ghost, .voice, .voice .play, .action, .call-btn, .primary, .cbtn, .vplay, #rail .ri, .bday, .swatches button i, .bgs .th2, .seg button, .otabs button, #toBottom) {
+    transition: transform .35s var(--spring), box-shadow .25s ease, background-color .2s, color .2s, opacity .2s; }
+  @media (hover: hover) {
+    body:not(.photo):not(.gradient) :is(.acts2 button, .chips button, .buttons button, .pill-btn, .small-btn, .ghostbtn, #todayBtn, .stages button, .sendwhen button,
+      .fitpick button, .fchips button, .fmins button, .linkrow a, .satopt:not(:disabled), .fcard .stop, .attach, .mic, .ghost, .voice, .action, .call-btn, .cbtn, .bday):not(:disabled):hover {
+      transform: translateY(-2px); box-shadow: var(--out); color: var(--text); }
+    body:not(.photo):not(.gradient) #rail .ri:hover { background: var(--neu); box-shadow: var(--out-sm); transform: translateY(-1px); }
+    .swatches button:hover i { transform: scale(1.1); }
+  }
+  body:not(.photo):not(.gradient) :is(.acts2 button, .chips button, .buttons button, .pill-btn, .small-btn, .ghostbtn, #todayBtn, .stages button, .sendwhen button,
+    .fitpick button, .fchips button, .fmins button, .linkrow a, .satopt, .fcard .stop, .attach, .mic, .ghost, .voice, .voice .play, #rail .ri, .bday, .reply-bar button, .rec .x):not(:disabled):active {
+    transform: scale(.96); box-shadow: var(--in); transition-duration: .08s; }
+  body:not(.photo):not(.gradient) :is(.action, .call-btn, .primary, .cbtn, .vplay):not(:disabled):active { transform: scale(.93); box-shadow: inset 3px 3px 7px rgba(0,0,0,.25); transition-duration: .08s; }
+  /* bounce in: messages, notes, buttons, sections, sheets, pop-overs, toasts */
+  @keyframes rise { 0% { opacity: 0; transform: translateY(16px) scale(.94); } 55% { opacity: 1; transform: translateY(-4px) scale(1.015); } 78% { transform: translateY(1.5px) scale(.998); } 100% { opacity: 1; transform: none; } }
+  @keyframes pop { 0% { transform: scale(.2); } 60% { transform: scale(1.18); } 80% { transform: scale(.94); } 100% { transform: scale(1); } }
+  .msg, .buttons, .note, .typing, .day { animation: rise .6s var(--ease-out) both; }
+  .panel.enter .pbody > :not(.otabs) { animation-duration: .6s; }
+  .scrim:not(.closing) > .sheet, .panel, #todayPop, #skyPop, .picker, .toast { animation-timing-function: var(--bounce); animation-duration: .5s; }
+  .typing i { animation-name: hop; } @keyframes hop { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-6px); opacity: 1; } 45% { transform: translateY(1px); } }
+  .crow.done.just .ck, .react.pop { animation: pop .5s var(--ease-out); }
+  .empty img, .login img { animation: rise .8s var(--ease-out) both, float 4s ease-in-out .8s infinite; } @keyframes float { 50% { transform: translateY(-6px); } }
+  .chips button { animation: rise .55s var(--ease-out) both; } .chips button:nth-child(2) { animation-delay: .06s; } .chips button:nth-child(3) { animation-delay: .12s; } .chips button:nth-child(n+4) { animation-delay: .18s; }
 </style>
 </head>
 <body>
@@ -2220,7 +2286,9 @@ new MutationObserver(() => gradient.wanted && renderGradient()).observe(document
 matchMedia("(prefers-reduced-motion: reduce)").addEventListener?.("change", renderGradient);
 window.haneulGradient = { set(t) { Object.assign(gradient.tweaks, t); renderGradient(); return gradientProps(); }, reset() { gradient.tweaks = {}; renderGradient(); }, props: gradientProps };
 
-let bgChoice = store.get("haneul_bg") || "night";
+// neumorphism shows on the plain background, so the redesign switches everyone to it once; a photo can still be picked again
+if (!store.get("haneul_neu")) { store.set("haneul_neu", "1"); store.set("haneul_bg", "none"); }
+let bgChoice = store.get("haneul_bg") || "none";
 let bgUrl = "";
 async function applyBg(choice, bust) {
   setTimeout(() => lgUpdate(), 50);
