@@ -1270,9 +1270,9 @@
     .rhead { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; margin-bottom: 10px; }
     .rlogo { position: relative; width: 42px; height: 42px; border-radius: 13px; flex: none; display: grid; place-items: center; overflow: hidden;
       box-shadow: var(--out-sm); transition: transform .35s var(--spring), box-shadow .2s; }
-    .rlogo img { width: 100%; height: 100%; display: block; transition: opacity .2s, filter .2s; }
+    .rlogo .hlogo { transition: opacity .2s, filter .2s; }
     .rlogo .rx { position: absolute; width: 20px; height: 20px; color: var(--text); opacity: 0; transition: opacity .2s; }
-    html:not(.rail-wide) .rlogo:is(:hover, :focus-visible) img { opacity: .15; filter: blur(2px); }
+    html:not(.rail-wide) .rlogo:is(:hover, :focus-visible) .hlogo { opacity: .15; filter: blur(2px); }
     html:not(.rail-wide) .rlogo:is(:hover, :focus-visible) .rx { opacity: 1; }
     .rlogo:active { transform: scale(.94); box-shadow: var(--in); }
     .rname, .rcol { display: none; }
@@ -1295,13 +1295,30 @@
     body:has(#rail:not(.hidden)) .dayfloat { top: 56px; }
     #chat:has(.empty) .quick { display: none !important; }
   }
+  /* ---------- Haneul's mark: a raised tile, a pressed-in circle, 하 in ink ---------- */
+  .hlogo { container-type: inline-size; display: inline-grid; place-items: center; flex: none; aspect-ratio: 1; border-radius: 28%;
+    background: var(--neu); box-shadow: var(--out-sm); color: var(--text); }
+  .hlogo i { font-style: normal; width: 70%; height: 70%; border-radius: 50%; display: grid; place-items: center; box-shadow: var(--in);
+    font: 800 36cqi/1 "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; letter-spacing: -.02em; padding-bottom: 2cqi; }
+  .avatar .hlogo { width: 40px; height: 40px; border-radius: 50%; }
+  .empty .hlogo { width: 76px; height: 76px; border-radius: 24px; box-shadow: var(--out); }
+  .login .hlogo { width: 108px; height: 108px; border-radius: 32px; box-shadow: var(--out-lg); }
+  .prof .hlogo { width: 96px; height: 96px; border-radius: 50%; box-shadow: var(--out); }
+  #profile .prof .hlogo { width: 76px; height: 76px; }
+  .rlogo .hlogo { width: 100%; height: 100%; border-radius: inherit; box-shadow: none; }
+  .incoming .ava .hlogo { position: relative; z-index: 1; width: 100%; height: 100%; border-radius: 50%; color: #fff; background: #1b1c2e;
+    box-shadow: 10px 10px 24px rgba(0,0,0,.55), -8px -8px 20px rgba(255,255,255,.06); }
+  .incoming .ava .hlogo i { box-shadow: inset 5px 5px 12px rgba(0,0,0,.6), inset -5px -5px 12px rgba(255,255,255,.07); }
+  .empty .hlogo, .login .hlogo { animation: rise .8s var(--ease-out) both, float 4s ease-in-out .8s infinite; }
+  /* the sidebar marker keeps one left edge (12px in, collapsed or expanded); only its height follows the open screen */
+  @media (min-width: 900px) { #rail .rmark { left: 12px; } }
 </style>
 </head>
 <body>
 
 <div id="bgGradient" aria-hidden="true"></div>
 <section id="login" class="login hidden">
-  <img src="/app/icon-512.png?v=3" alt="">
+  <span class="hlogo" aria-hidden="true"><i>하</i></span>
   <h1>Haneul</h1>
   <p>I'll send a login code to your Telegram.</p>
   <button class="primary" id="sendCode">Send me a code</button>
@@ -1312,7 +1329,7 @@
 <nav id="rail" class="hidden" aria-label="Haneul">
   <i class="rmark" aria-hidden="true"></i>
   <div class="rhead" id="railHead">
-    <button type="button" class="rlogo" id="railLogo" aria-label="Expand sidebar" aria-expanded="false"><img src="/app/icon-192.png?v=3" alt=""><svg class="rx" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 7l5 5-5 5"/><path d="M5 5v14"/></svg></button>
+    <button type="button" class="rlogo" id="railLogo" aria-label="Expand sidebar" aria-expanded="false"><span class="hlogo" aria-hidden="true"><i>하</i></span><svg class="rx" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 7l5 5-5 5"/><path d="M5 5v14"/></svg></button>
     <div class="rname"><b>Haneul</b><span id="railSub">online</span></div>
     <button type="button" class="rcol" id="railWide" aria-label="Collapse sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 7l-5 5 5 5"/><path d="M19 5v14"/></svg></button>
   </div>
@@ -1336,7 +1353,7 @@
 
 <header id="top" class="hidden">
   <button type="button" id="whoBtn" aria-label="Haneul's profile">
-    <div class="avatar"><img src="/app/icon-192.png?v=3" alt=""></div>
+    <div class="avatar"><span class="hlogo" aria-hidden="true"><i>하</i></span></div>
     <div class="who"><div class="name">Haneul</div><div class="sub" id="sub">online</div></div>
   </button>
   <button type="button" class="ear" id="earChip" aria-label="Hands-free is listening"><i></i><span class="heard" id="earText">Hey Haneul</span></button>
@@ -1485,7 +1502,7 @@
 </div>
 
 <section id="incoming" class="incoming hidden" aria-label="Incoming call">
-  <div class="who2"><div class="ava"><img src="/app/icon-512.png?v=3" alt=""></div><b>Haneul</b><div class="why" id="ringWhy">is calling…</div></div>
+  <div class="who2"><div class="ava"><span class="hlogo" aria-hidden="true"><i>하</i></span></div><b>Haneul</b><div class="why" id="ringWhy">is calling…</div></div>
   <div class="acts">
     <div><button type="button" class="no" id="ringNo" aria-label="Decline"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 9c-1.6 0-3.2.3-4.6.7v3.1c0 .4-.2.7-.6.9-1 .5-1.9 1.1-2.7 1.8-.2.2-.4.3-.7.3s-.5-.1-.7-.3L.3 13.1A1 1 0 0 1 0 12.4c0-.3.1-.5.3-.7C3.4 8.9 7.5 7 12 7s8.6 1.9 11.7 4.7c.2.2.3.4.3.7s-.1.5-.3.7l-2.4 2.4c-.2.2-.4.3-.7.3s-.5-.1-.7-.3c-.8-.7-1.7-1.3-2.7-1.8-.3-.2-.6-.5-.6-.9V9.7C15.2 9.3 13.6 9 12 9z"/></svg></button><span>Decline</span></div>
     <div><button type="button" class="yes" id="ringYes" aria-label="Answer"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z"/></svg></button><span>Answer</span></div>
@@ -1686,10 +1703,10 @@ new MutationObserver((ms) => {
 function moveRailMark() {
   const m = document.querySelector("#rail .rmark"), on = document.querySelector("#rail .ri.on");
   if (!m || !on || !on.offsetWidth) return;
-  const x = on.offsetLeft, y = on.offsetTop, k = `${x},${y}`;
+  const y = on.offsetTop, k = String(y); // x is fixed in CSS: measuring it mid-collapse caught the old width
   if (m._k === k) return;
   if (!m._k) { m.style.transition = "none"; requestAnimationFrame(() => (m.style.transition = "")); }
-  m._k = k; m.style.transform = `translate(${x}px, ${y}px)`;
+  m._k = k; m.style.transform = `translateY(${y}px)`;
 }
 addEventListener("resize", () => { const m = document.querySelector("#rail .rmark"); if (m) m._k = ""; moveRailMark(); });
 // full-screen sheets have no backdrop left to tap: each gets a close button that "taps the backdrop" for it, so every sheet keeps its own close logic
@@ -1916,7 +1933,7 @@ async function loadNow() {
 setInterval(loadNow, 30000);
 $("sub").onclick = (e) => { if (np?.playing && np.url) { e.stopPropagation(); window.open(np.url, "_blank"); } };
 function showEmpty() {
-  msgs.innerHTML = `<div class="empty"><img src="/app/icon-192.png?v=3" alt=""><h2>Hey Alex</h2><p>Text me, send a photo, or tap the phone to call.</p>
+  msgs.innerHTML = `<div class="empty"><span class="hlogo" aria-hidden="true"><i>하</i></span><h2>Hey Alex</h2><p>Text me, send a photo, or tap the phone to call.</p>
     <div class="chips"><button type="button">What's on today?</button><button type="button">/todos</button><button type="button">Quiz me in Korean</button></div></div>`;
   msgs.querySelectorAll(".chips button").forEach((b) => (b.onclick = () => sendText(b.textContent)));
 }
@@ -3649,14 +3666,14 @@ $("whoBtn").onclick = async () => {
   store.set("haneul_hub_seen", "1");
   $("profile").classList.remove("hidden");
   const box = $("profBody");
-  box.innerHTML = `<img src="/app/icon-512.png?v=3" alt=""><h2>Haneul</h2><div class="han">하늘 · "sky"</div><div id="setupSlot"></div>${hubTiles()}<div class="skel short" style="margin-top:16px"></div>`;
+  box.innerHTML = `<span class="hlogo" aria-hidden="true"><i>하</i></span><h2>Haneul</h2><div class="han">하늘 · "sky"</div><div id="setupSlot"></div>${hubTiles()}<div class="skel short" style="margin-top:16px"></div>`;
   wireHub(box);
   setupCard(box);
   glassLogo(box);
   try {
     const p = await api("profile");
     const days = p.since ? Math.max(1, Math.round((Date.now() - Date.parse(p.since + "T12:00:00")) / 86400000)) : 1;
-    box.innerHTML = `<img src="/app/icon-512.png?v=3" alt=""><h2>Haneul</h2><div class="han">하늘 · "sky" · voice: ${esc(p.voice)}</div>
+    box.innerHTML = `<span class="hlogo" aria-hidden="true"><i>하</i></span><h2>Haneul</h2><div class="han">하늘 · "sky" · voice: ${esc(p.voice)}</div>
       <div class="status">${esc(p.status || "")}</div>
       <div id="setupSlot">${box.querySelector("#setupSlot")?.innerHTML || ""}</div>
       ${hubTiles()}
