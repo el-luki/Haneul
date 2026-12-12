@@ -19,7 +19,7 @@
   var pal; try { pal = localStorage.getItem("haneul_palette"); } catch (e) {}
   var BG = window.PALBG = {"haneul":["#0a0b1a","#f5f3fa"],"aurora":["#06121a","#f0f6f9"],"sunset":["#140a12","#fbf4f0"],"ocean":["#060a1b","#f2f5fc"],"matcha":["#06120e","#f1f8f3"],"mono":["#0b0b0b","#f4f4f4"]};
   window.applyPalette = function (p) {
-    pal = BG[p] ? p : BG[pal] ? pal : "haneul";
+    pal = BG[p] ? p : BG[pal] ? pal : "mono";
     document.documentElement.setAttribute("data-palette", pal);
     applyTheme();
     return pal;
@@ -1160,6 +1160,21 @@
   .panel.enter .pbody > :not(.otabs) { animation-duration: .6s; }
   .scrim:not(.closing) > .sheet, .panel, #todayPop, #skyPop, .picker, .toast { animation-timing-function: var(--bounce); animation-duration: .5s; }
   .typing i { animation-name: hop; } @keyframes hop { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-6px); opacity: 1; } 45% { transform: translateY(1px); } }
+  /* message spacing: the raised bubbles need room for their shadows */
+  .msg { margin-top: 16px; } .msg + .msg.same { margin-top: 10px; } .buttons { margin-top: 12px; }
+  /* colored icons: every icon takes one color from this set (lighter in dark mode, deeper in light mode) */
+  :root { --c-red: #ff6b6b; --c-orange: #ffa45c; --c-yellow: #f2c94c; --c-green: #4cc38a; --c-teal: #2ec4b6; --c-blue: #5b9dff; --c-violet: #b48cff; --c-pink: #ff7ab6; }
+  :root[data-theme="light"] { --c-red: #e5484d; --c-orange: #ef7d22; --c-yellow: #c99400; --c-green: #22a061; --c-teal: #0f9e8f; --c-blue: #2f6fe4; --c-violet: #8a55d9; --c-pink: #d6408f; }
+  #railChat, #railPing { --ico: var(--c-blue); } #railWeek, .acts2 [data-act="week"] { --ico: var(--c-teal); } #railDaily, .acts2 [data-act="daily"] { --ico: var(--c-orange); }
+  #railFocus, .acts2 [data-act="focus"], .fcard .fhead { --ico: var(--c-red); } #railPhy, .acts2 [data-act="physics"] { --ico: var(--c-violet); }
+  #railBib, .acts2 [data-act="biblia"] { --ico: var(--c-yellow); } #railTks, .acts2 [data-act="tkslife"], .acts2 [data-act="call"] { --ico: var(--c-green); }
+  #railOut, .acts2 [data-act="outreach"], .tcard .wk2 { --ico: var(--c-pink); } #railPhoto, .acts2 [data-act="photo"] { --ico: var(--c-teal); }
+  .acts2 [data-act="wake"] { --ico: var(--c-orange); } #railNotion, .acts2 [data-act="notion"] { --ico: var(--text); } #railSettings, .acts2 [data-act="settings"] { --ico: var(--muted); }
+  #rail .ri, #rail .ri.on, #rail .ri:hover { color: var(--ico, var(--muted)); }
+  .acts2 .ic, .acts2 button.on .ic, .tcard .wk2 .wico, .fcard .fhead .wico { color: var(--ico, var(--acc)); }
+  .nsec:nth-of-type(6n+1) { --ico: var(--c-blue); } .nsec:nth-of-type(6n+2) { --ico: var(--c-orange); } .nsec:nth-of-type(6n+3) { --ico: var(--c-green); }
+  .nsec:nth-of-type(6n+4) { --ico: var(--c-violet); } .nsec:nth-of-type(6n+5) { --ico: var(--c-pink); } .nsec:nth-of-type(6n) { --ico: var(--c-teal); }
+  .nhead > span:first-child { color: var(--ico); }
   .crow.done.just .ck, .react.pop { animation: pop .5s var(--ease-out); }
   .empty img, .login img { animation: rise .8s var(--ease-out) both, float 4s ease-in-out .8s infinite; } @keyframes float { 50% { transform: translateY(-6px); } }
   .chips button { animation: rise .55s var(--ease-out) both; } .chips button:nth-child(2) { animation-delay: .06s; } .chips button:nth-child(3) { animation-delay: .12s; } .chips button:nth-child(n+4) { animation-delay: .18s; }
