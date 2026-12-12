@@ -1318,6 +1318,13 @@
   .empty .hlogo, .login .hlogo { animation: rise .8s var(--ease-out) both, float 4s ease-in-out .8s infinite, logoflow 16s ease-in-out infinite alternate; }
   @keyframes logoflow { to { background-position: 100% 100%; } }
   @media (prefers-reduced-motion: reduce) { .hlogo { animation: none !important; } }
+  /* one faint tint over the whole app, drifting blue → mint → coral; "color" blending changes hue only, so shadows and text keep their brightness */
+  body:not(.photo):not(.gradient)::after { content: ""; position: fixed; inset: -50%; z-index: 2147483000; pointer-events: none;
+    background: linear-gradient(120deg, var(--c1), var(--c3) 35%, var(--c2) 65%, var(--c1));
+    mix-blend-mode: color; opacity: .08; animation: tintdrift 40s ease-in-out infinite alternate; will-change: transform; }
+  [data-theme="dark"] body:not(.photo):not(.gradient)::after { opacity: .1; }
+  @keyframes tintdrift { from { transform: translate(-12%, -8%) rotate(0deg); } to { transform: translate(12%, 8%) rotate(25deg); } }
+  @media (prefers-reduced-motion: reduce) { body:not(.photo):not(.gradient)::after { animation: none; } }
 </style>
 </head>
 <body>
@@ -2475,6 +2482,27 @@ function glassLogo(root) {
   glassLogoUrl().then((u) => { if (u && img.isConnected) { img.src = u; img.classList.add("glogo"); } });
 }
 glassLogo($("login"));
+// the tab icon: the same 하 tile, its pale gradient turning slowly (redrawn every 2s; browsers throttle hidden tabs anyway)
+(function favicon() {
+  const link = document.querySelector('link[rel="icon"]'), cv = document.createElement("canvas");
+  if (!link || !cv.getContext || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const S = 64, c = S / 2, R = S * 0.33, x = cv.getContext("2d"); cv.width = cv.height = S;
+  const draw = (t) => {
+    const a = t / 20000 * Math.PI * 2, dx = Math.cos(a) * c * 1.4, dy = Math.sin(a) * c * 1.4;
+    const g = x.createLinearGradient(c - dx, c - dy, c + dx, c + dy);
+    g.addColorStop(0, "#dde5f5"); g.addColorStop(0.5, "#e2ede8"); g.addColorStop(1, "#f3e3dd");
+    x.fillStyle = g; x.beginPath(); x.roundRect(0, 0, S, S, 14); x.fill();
+    x.save(); x.beginPath(); x.arc(c, c, R, 0, 7); x.clip();
+    x.lineWidth = 5;
+    x.filter = "blur(2px)"; x.strokeStyle = "rgba(143,152,174,.75)"; x.beginPath(); x.arc(c + 2, c + 2, R + 2.5, 0, 7); x.stroke();
+    x.strokeStyle = "rgba(255,255,255,.9)"; x.beginPath(); x.arc(c - 2, c - 2, R + 2.5, 0, 7); x.stroke();
+    x.restore(); x.filter = "none";
+    x.fillStyle = "#23242e"; x.font = `700 ${R * 1.05}px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
+    x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("하", c, c + 1.5);
+    link.href = cv.toDataURL("image/png");
+  };
+  draw(Date.now()); setInterval(() => draw(Date.now()), 2000);
+})();
 try { localStorage.removeItem("haneul_liqmask_v2"); } catch {}
 
 // ---------- moving gradient background (ShaderGradient) ----------
