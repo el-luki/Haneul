@@ -17,7 +17,7 @@
     return pick;
   };
   var pal; try { pal = localStorage.getItem("haneul_palette"); } catch (e) {}
-  var BG = window.PALBG = {"haneul":["#0a0b1a","#f5f3fa"],"aurora":["#06121a","#f0f6f9"],"sunset":["#140a12","#fbf4f0"],"ocean":["#060a1b","#f2f5fc"],"matcha":["#06120e","#f1f8f3"]};
+  var BG = window.PALBG = {"haneul":["#0a0b1a","#f5f3fa"],"aurora":["#06121a","#f0f6f9"],"sunset":["#140a12","#fbf4f0"],"ocean":["#060a1b","#f2f5fc"],"matcha":["#06120e","#f1f8f3"],"mono":["#0b0b0b","#f4f4f4"]};
   window.applyPalette = function (p) {
     pal = BG[p] ? p : BG[pal] ? pal : "haneul";
     document.documentElement.setAttribute("data-palette", pal);
@@ -68,12 +68,18 @@
     --bgd: #06120e; --deep-rgb: 5,17,13; --deep2-rgb: 17,40,31; --paneld: #0e1f18; --paneld2: #142a21; --accd: #d6f6e8; --me: #082017;
     --paper: #f1f8f3; --paper-rgb: 241,248,243; --ink-rgb: 18,66,46; --accl: #1d7a52; --accl-rgb: 29,122,82; }
   .swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+  /* mono: white on black in dark mode, black on white in light mode */
+  :root[data-palette="mono"] { --a1: #ffffff; --a2: #ececec; --a3: #cfcfcf; --acc-rgb: 210,210,210; --acc2-rgb: 235,235,235;
+    --bgd: #0b0b0b; --deep-rgb: 10,10,10; --deep2-rgb: 28,28,28; --paneld: #161616; --paneld2: #1e1e1e; --accd: #f2f2f2; --me: #0b0b0b;
+    --paper: #f4f4f4; --paper-rgb: 244,244,244; --ink-rgb: 20,20,20; --accl: #111111; --accl-rgb: 17,17,17; }
+  :root[data-palette="mono"][data-theme="light"] { --a1: #3a3a3a; --a2: #1c1c1c; --a3: #000000; --acc-rgb: 40,40,40; --acc2-rgb: 20,20,20; --me: #ffffff; }
   .swatches button { display: grid; justify-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted); padding: 0; }
   .swatches button i { width: 44px; height: 44px; border-radius: 50%; display: block; box-shadow: inset 0 1px 0 rgba(255,255,255,.35); transition: transform .16s var(--spring); outline: 2px solid transparent; outline-offset: 3px; }
   .swatches [data-pal="haneul"] i { background: linear-gradient(135deg, #ffb199, #f59bc0, #c9a2ff); }
   .swatches [data-pal="aurora"] i { background: linear-gradient(135deg, #86f0d0, #62c6f2, #8fa6ff); }
   .swatches [data-pal="sunset"] i { background: linear-gradient(135deg, #ffd18a, #ff9e7d, #f38fb4); }
   .swatches [data-pal="ocean"] i { background: linear-gradient(135deg, #8fd8ff, #6ea6ff, #8c7cff); }
+  .swatches [data-pal="mono"] i { background: linear-gradient(135deg, #fff 50%, #111 50%); box-shadow: inset 0 0 0 1px rgba(128,128,128,.4); }
   .swatches [data-pal="matcha"] i { background: linear-gradient(135deg, #e4f59c, #9ce6b0, #6dd3c2); }
   .swatches button:hover i { transform: scale(1.06); }
   .swatches button.sel { color: var(--text); } .swatches button.sel i { outline-color: var(--text); }
@@ -1271,7 +1277,7 @@
     <div class="group"><div class="row-set"><p class="hint" style="margin:0">Station mode: the always-on desk screen (built for a 1366×768 display)</p><a class="small-btn" href="/app?station" style="display:grid;place-items:center;text-decoration:none;color:var(--text)">Open</a></div></div>
     <div class="group">
       <h3>Accent</h3>
-      <div class="swatches" id="palSeg"><button type="button" data-pal="haneul"><i></i>Haneul</button><button type="button" data-pal="aurora"><i></i>Aurora</button><button type="button" data-pal="sunset"><i></i>Sunset</button><button type="button" data-pal="ocean"><i></i>Ocean</button><button type="button" data-pal="matcha"><i></i>Matcha</button></div>
+      <div class="swatches" id="palSeg"><button type="button" data-pal="haneul"><i></i>Haneul</button><button type="button" data-pal="aurora"><i></i>Aurora</button><button type="button" data-pal="sunset"><i></i>Sunset</button><button type="button" data-pal="ocean"><i></i>Ocean</button><button type="button" data-pal="matcha"><i></i>Matcha</button><button type="button" data-pal="mono"><i></i>Mono</button></div>
     </div>
     <div class="group"><div class="row-set"><p class="hint" style="margin:0">Message sounds &amp; vibration</p><button type="button" class="small-btn" id="soundBtn">On</button></div></div>
     <div class="foot"><span id="deviceNote">Logged in on this device</span><button class="link" id="logout">Log out</button></div>
