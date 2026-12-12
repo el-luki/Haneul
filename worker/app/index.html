@@ -1254,13 +1254,47 @@
       background: none; border: 0; box-shadow: none; color: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; }
     #rail .rmark { transition: transform .5s cubic-bezier(.34,1.35,.5,1), width .35s var(--ease-out); }
     html.rail-wide #rail .rmark { width: calc(100% - 24px); }
-    #railWide svg { transition: transform .35s var(--ease-out); } html.rail-wide #railWide svg { transform: rotate(180deg); }
     #rail::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: .75; transition: opacity .35s;
       background: linear-gradient(165deg, color-mix(in srgb, var(--c1) 11%, transparent), color-mix(in srgb, var(--c3) 8%, transparent) 50%, color-mix(in srgb, var(--c2) 10%, transparent));
       background-size: 100% 300%; animation: railflow 18s ease-in-out infinite alternate; }
     html.rail-wide #rail::before { opacity: 1; }
   }
   @keyframes railflow { to { background-position: 0 100%; } }
+  /* ---------- desktop: no top bar; the sidebar carries Haneul's name, status, call and the expand control ---------- */
+  .rhead, .quick { display: none; }
+  @media (min-width: 1280px), (max-width: 899px) { #railToday { display: none !important; } } /* the docked Today column covers it */
+  @media (min-width: 900px) {
+    body:has(#rail:not(.hidden)) #top { display: none; }
+    #rail { padding-top: 14px; }
+    #railSky { margin: 2px 0 14px; }
+    .rhead { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; margin-bottom: 10px; }
+    .rlogo { position: relative; width: 42px; height: 42px; border-radius: 13px; flex: none; display: grid; place-items: center; overflow: hidden;
+      box-shadow: var(--out-sm); transition: transform .35s var(--spring), box-shadow .2s; }
+    .rlogo img { width: 100%; height: 100%; display: block; transition: opacity .2s, filter .2s; }
+    .rlogo .rx { position: absolute; width: 20px; height: 20px; color: var(--text); opacity: 0; transition: opacity .2s; }
+    html:not(.rail-wide) .rlogo:is(:hover, :focus-visible) img { opacity: .15; filter: blur(2px); }
+    html:not(.rail-wide) .rlogo:is(:hover, :focus-visible) .rx { opacity: 1; }
+    .rlogo:active { transform: scale(.94); box-shadow: var(--in); }
+    .rname, .rcol { display: none; }
+    html.rail-wide .rhead { flex-direction: row; align-items: center; gap: 10px; padding: 0 2px 0 4px; }
+    html.rail-wide .rlogo { width: 38px; height: 38px; border-radius: 12px; cursor: default; }
+    html.rail-wide .rlogo:active { transform: none; box-shadow: var(--out-sm); }
+    html.rail-wide .rname { display: grid; flex: 1; min-width: 0; line-height: 1.25; }
+    .rname b { font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+    .rname span { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rname span.np { color: var(--c3); cursor: pointer; }
+    html.rail-wide .rcol { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; color: var(--muted); flex: none;
+      background: var(--neu); box-shadow: var(--out-sm); transition: transform .35s var(--spring), box-shadow .2s, color .2s; }
+    .rcol svg { width: 18px; height: 18px; } .rcol:hover { color: var(--text); } .rcol:active { transform: scale(.92); box-shadow: var(--in); }
+    #rail .ear.on { margin: -2px 0 10px; } html:not(.rail-wide) #rail .ear .heard { display: none; }
+    #todayPop { top: 12px; }
+    /* the freed top: quick asks float above the chat */
+    body:has(#rail:not(.hidden)) .quick { display: flex; position: sticky; top: 0; z-index: 5; justify-content: center; flex-wrap: wrap; gap: 8px; max-width: none;
+      margin: -18px -14px 4px; padding: 14px 14px 18px; background: linear-gradient(var(--bg) 62%, transparent); }
+    body:has(#rail:not(.hidden)) .quick button { padding: 7px 14px; font-size: 13px; }
+    body:has(#rail:not(.hidden)) .dayfloat { top: 56px; }
+    #chat:has(.empty) .quick { display: none !important; }
+  }
 </style>
 </head>
 <body>
@@ -1277,8 +1311,15 @@
 
 <nav id="rail" class="hidden" aria-label="Haneul">
   <i class="rmark" aria-hidden="true"></i>
+  <div class="rhead" id="railHead">
+    <button type="button" class="rlogo" id="railLogo" aria-label="Expand sidebar" aria-expanded="false"><img src="/app/icon-192.png?v=3" alt=""><svg class="rx" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 7l5 5-5 5"/><path d="M5 5v14"/></svg></button>
+    <div class="rname"><b>Haneul</b><span id="railSub">online</span></div>
+    <button type="button" class="rcol" id="railWide" aria-label="Collapse sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 7l-5 5 5 5"/><path d="M19 5v14"/></svg></button>
+  </div>
   <button type="button" id="railSky" aria-label="The sky over Lima now"><span class="scene" id="skyScene"></span><span class="tmp" id="skyTemp"></span></button>
   <button type="button" class="ri on" id="railChat" data-tip="Chat" aria-label="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></button>
+  <button type="button" class="ri" id="railCall" data-tip="Call Haneul" aria-label="Call Haneul"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2z"/></svg></button>
+  <button type="button" class="ri" id="railToday" data-tip="Today" aria-label="Today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4M8 13h3M8 16.5h6"/></svg></button>
   <button type="button" class="ri" id="railDaily" data-tip="Daily" aria-label="Daily"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4M9 14.5l2 2 4-4"/></svg></button>
   <button type="button" class="ri" id="railPhy" data-tip="AP Physics" aria-label="AP Physics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="1.6" fill="currentColor"/><ellipse cx="12" cy="12" rx="9" ry="3.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(120 12 12)"/></svg></button>
   <button type="button" class="ri" id="railBib" data-tip="Biblia" aria-label="Biblia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h11a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h11"/><path d="M11.5 7.5v5M9.5 9.5h4"/></svg></button>
@@ -1287,7 +1328,6 @@
   <button type="button" class="ri" id="railNotion" data-tip="Notion" aria-label="Notion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8.5 16V8l7 8V8" stroke-linecap="round"/></svg></button>
   <button type="button" class="ri" id="railPhoto" data-tip="Send a photo or video" aria-label="Send a photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M20 15.5l-4.5-4.5L7 19"/></svg></button>
   <div class="spacer"></div>
-  <button type="button" class="ri" id="railWide" data-tip="Expand" aria-label="Expand sidebar" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 7l5 5-5 5"/><path d="M5 5v14"/></svg></button>
   <button type="button" class="ri" id="railSettings" data-tip="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
 </nav>
 <div id="todayPop" class="hidden" role="dialog" aria-label="Today"></div>
@@ -1316,7 +1356,7 @@
   </button>
 </header>
 
-<main id="chat" class="hidden"><div class="dayfloat" id="dayFloat" aria-hidden="true"><span></span></div><div class="wrap" id="msgs"></div></main>
+<main id="chat" class="hidden"><div class="quick chips" id="quick" aria-label="Quick asks"><button type="button">What's on today?</button><button type="button">What's next?</button><button type="button">/todos</button><button type="button">Quiz me on physics</button><button type="button">Quiz me in Korean</button></div><div class="dayfloat" id="dayFloat" aria-hidden="true"><span></span></div><div class="wrap" id="msgs"></div></main>
 
 <form class="composer hidden" id="composer">
   <div class="reply-bar hidden" id="replyBar"><div class="rt"><b>Replying</b><span id="replyText"></span></div>
@@ -3723,14 +3763,29 @@ $("railOut").onclick = () => $("outreachBtn").click();
 $("railNotion").onclick = () => $("notionBtn").click();
 $("railPhoto").onclick = () => $("fileInput").click();
 $("railSettings").onclick = () => $("settingsBtn").click();
-// the sidebar can expand to show labels (remembered on this device)
+// the sidebar can expand to show labels (remembered on this device); collapsed, the logo is the expand button
 function railWide(on) {
   document.documentElement.classList.toggle("rail-wide", on);
   store.set("haneul_rail_wide", on ? "1" : "");
-  const b = $("railWide"); b.setAttribute("aria-expanded", String(on)); b.dataset.tip = on ? "Collapse" : "Expand"; b.setAttribute("aria-label", on ? "Collapse sidebar" : "Expand sidebar");
+  $("railLogo").setAttribute("aria-label", on ? "Haneul" : "Expand sidebar");
+  $("railLogo").setAttribute("aria-expanded", String(on));
 }
 railWide(store.get("haneul_rail_wide") === "1");
-$("railWide").onclick = () => railWide(!document.documentElement.classList.contains("rail-wide"));
+$("railLogo").onclick = () => { if (!document.documentElement.classList.contains("rail-wide")) railWide(true); };
+$("railWide").onclick = () => railWide(false);
+$("railCall").onclick = () => $("callBtn").click();
+$("railToday").onclick = (e) => { e.stopPropagation(); $("todayBtn").click(); };
+// the sidebar shows the same status line as the phone's top bar (online, typing…, now playing)
+const syncRailSub = () => { $("railSub").textContent = $("sub").textContent; $("railSub").classList.toggle("np", $("sub").classList.contains("np")); };
+new MutationObserver(syncRailSub).observe($("sub"), { childList: true, characterData: true, subtree: true, attributes: true });
+syncRailSub();
+$("railSub").onclick = (e) => $("sub").onclick?.(e);
+// the hands-free chip sits in the sidebar on desktop, in the top bar on phones
+const deskMQ = matchMedia("(min-width: 900px)");
+const placeEar = () => (deskMQ.matches ? $("railHead").after($("earChip")) : $("whoBtn").after($("earChip")));
+deskMQ.addEventListener?.("change", placeEar); placeEar();
+// quick asks above the chat (desktop)
+document.querySelectorAll("#quick button").forEach((b) => (b.onclick = () => sendText(b.textContent)));
 // the rail shows which screen is open
 new MutationObserver(() => {
   const rails = { outreach: "railOut", notion: "railNotion", tkslife: "railTks", physics: "railPhy", biblia: "railBib", daily: "railDaily" };
