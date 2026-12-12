@@ -1325,6 +1325,9 @@
   [data-theme="dark"] body:not(.photo):not(.gradient)::after { opacity: .1; }
   @keyframes tintdrift { from { transform: translate(-12%, -8%) rotate(0deg); } to { transform: translate(12%, 8%) rotate(25deg); } }
   @media (prefers-reduced-motion: reduce) { body:not(.photo):not(.gradient)::after { animation: none; } }
+  /* the sidebar selection: an even well (top shade, bottom light, same on both sides) so it reads centered; collapsed, it centers on the 44px icons */
+  body:not(.photo):not(.gradient) #rail .rmark { box-shadow: inset 0 3px 8px var(--sh-d), inset 0 -3px 8px var(--sh-l), inset 0 0 0 1px rgba(127,127,127,.06); }
+  @media (min-width: 900px) { html:not(.rail-wide) #rail .rmark { left: calc(50% - 22px); } }
 </style>
 </head>
 <body>
