@@ -58,17 +58,17 @@ const MANIFEST = {
   start_url: "/app",
   scope: "/app",
   display: "standalone",
-  background_color: "#181e4e",
-  theme_color: "#181e4e",
+  background_color: "#e3e9f0",
+  theme_color: "#e3e9f0",
   icons: [
-    { src: "/app/icon-192.png?v=3", sizes: "192x192", type: "image/png", purpose: "any" },
-    { src: "/app/icon-512.png?v=3", sizes: "512x512", type: "image/png", purpose: "any" },
-    { src: "/app/icon-maskable.png?v=3", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    { src: "/app/icon-192.png?v=4", sizes: "192x192", type: "image/png", purpose: "any" },
+    { src: "/app/icon-512.png?v=4", sizes: "512x512", type: "image/png", purpose: "any" },
+    { src: "/app/icon-maskable.png?v=4", sizes: "512x512", type: "image/png", purpose: "maskable" },
   ],
   // long-press the app icon (or "Hey Google, open Haneul") → straight to a call / hands-free
   shortcuts: [
-    { name: "Call Haneul", short_name: "Call", url: "/app#call", icons: [{ src: "/app/icon-192.png?v=3", sizes: "192x192", type: "image/png" }] },
-    { name: "Hey Haneul (hands-free)", short_name: "Hands-free", url: "/app#handsfree", icons: [{ src: "/app/icon-192.png?v=3", sizes: "192x192", type: "image/png" }] },
+    { name: "Call Haneul", short_name: "Call", url: "/app#call", icons: [{ src: "/app/icon-192.png?v=4", sizes: "192x192", type: "image/png" }] },
+    { name: "Hey Haneul (hands-free)", short_name: "Hands-free", url: "/app#handsfree", icons: [{ src: "/app/icon-192.png?v=4", sizes: "192x192", type: "image/png" }] },
   ],
 };
 
@@ -108,13 +108,13 @@ self.addEventListener("push", (e) => e.waitUntil((async () => {
     // she's calling: a loud, sticky notification (the app shows the incoming call screen)
     wins.forEach((w) => w.postMessage("ring"));
     if (open) return;
-    return self.registration.showNotification("📞 Haneul is calling…", { body: ringing.reason || "tap to answer", icon: "/app/icon-192.png?v=3", badge: "/app/badge.png?v=3",
+    return self.registration.showNotification("📞 Haneul is calling…", { body: ringing.reason || "tap to answer", icon: "/app/icon-192.png?v=4", badge: "/app/badge.png?v=4",
       tag: "haneul-call", renotify: true, requireInteraction: true, vibrate: [600, 300, 600, 300, 600, 300, 600],
       actions: [{ action: "answer", title: "Answer" }, { action: "decline", title: "Decline" }], data: { url: "/app#incoming", ring: ringing.id } });
   }
   if (open) return; // app is open: no notification needed
   await unread(1);
-  await self.registration.showNotification("Haneul", { body, icon: "/app/icon-192.png?v=3", badge: "/app/badge.png?v=3", tag: "haneul", renotify: true, data: { url: "/app" } });
+  await self.registration.showNotification("Haneul", { body, icon: "/app/icon-192.png?v=4", badge: "/app/badge.png?v=4", tag: "haneul", renotify: true, data: { url: "/app" } });
 })()));
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();

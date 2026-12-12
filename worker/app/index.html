@@ -45,8 +45,8 @@
 } }
 </script>
 <link rel="manifest" href="/app/manifest.webmanifest">
-<link rel="icon" href="/app/icon-192.png?v=3">
-<link rel="apple-touch-icon" href="/app/icon-192.png?v=3">
+<link rel="icon" href="/app/icon-192.png?v=4">
+<link rel="apple-touch-icon" href="/app/icon-192.png?v=4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1312,6 +1312,12 @@
   .empty .hlogo, .login .hlogo { animation: rise .8s var(--ease-out) both, float 4s ease-in-out .8s infinite; }
   /* the sidebar marker keeps one left edge (12px in, collapsed or expanded); only its height follows the open screen */
   @media (min-width: 900px) { #rail .rmark { left: 12px; } }
+  /* the 하 tile carries the icon's pale blue → mint → coral, drifting slowly (like the sidebar) */
+  .hlogo { background: linear-gradient(135deg, color-mix(in srgb, var(--c1) 11%, var(--neu)), color-mix(in srgb, var(--c3) 9%, var(--neu)), color-mix(in srgb, var(--c2) 11%, var(--neu)), color-mix(in srgb, var(--c1) 11%, var(--neu)));
+    background-size: 300% 300%; animation: logoflow 16s ease-in-out infinite alternate; }
+  .empty .hlogo, .login .hlogo { animation: rise .8s var(--ease-out) both, float 4s ease-in-out .8s infinite, logoflow 16s ease-in-out infinite alternate; }
+  @keyframes logoflow { to { background-position: 100% 100%; } }
+  @media (prefers-reduced-motion: reduce) { .hlogo { animation: none !important; } }
 </style>
 </head>
 <body>
@@ -2459,7 +2465,7 @@ function glassLogoUrl() {
       res(glogo.url);
     };
     im.onerror = () => res("");
-    im.src = "/app/icon-512.png?v=3";
+    im.src = "/app/icon-512.png?v=4";
   });
   return glogo.wait;
 }
